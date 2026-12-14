@@ -1,0 +1,54 @@
+[
+  {
+    "model": "P01",
+    "name": "紙模臺灣黑熊",
+    "part_count": 6,
+    "mass_kg": 0.00139,
+    "mass_g": 1.39,
+    "com_mm": [
+      3.135,
+      0.0,
+      27.066
+    ],
+    "status": "ASSUMED_DENSITY_CANDIDATE_NOT_MEASURED"
+  },
+  {
+    "model": "W01",
+    "name": "木製自走鳥",
+    "part_count": 8,
+    "mass_kg": 0.052888,
+    "mass_g": 52.888,
+    "com_mm": [
+      -0.0,
+      0.0,
+      43.027
+    ],
+    "status": "ASSUMED_DENSITY_CANDIDATE_NOT_MEASURED"
+  },
+  {
+    "model": "M01",
+    "name": "多媒材配重雙足",
+    "part_count": 15,
+    "mass_kg": 0.036124,
+    "mass_g": 36.124,
+    "com_mm": [
+      0.912,
+      0.0,
+      53.022
+    ],
+    "status": "ASSUMED_DENSITY_CANDIDATE_NOT_MEASURED"
+  },
+  {
+    "model": "L01",
+    "name": "雷切自走恐龍",
+    "part_count": 11,
+    "mass_kg": 0.037026,
+    "mass_g": 37.026,
+    "com_mm": [
+      -0.0,
+      0.0,
+      51.949
+    ],
+    "status": "ASSUMED_DENSITY_CANDIDATE_NOT_MEASURED"
+  }
+]

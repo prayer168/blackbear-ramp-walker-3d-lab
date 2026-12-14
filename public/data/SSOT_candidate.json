@@ -1,0 +1,1351 @@
+[
+  {
+    "id": "P01",
+    "name": "紙模臺灣黑熊",
+    "lab": "LAB01",
+    "status": "UNTESTED_CANDIDATE",
+    "coordinate": "x downhill, y lateral, z up; mm",
+    "geometry": "CR04 candidate: continuous single-sheet neutral surface (t=0.30mm typical / 0.50mm max, R_bend=1.0mm); regional IDs BB-P01-P001..P006",
+    "parts": [
+      {
+        "id": "BB-P01-P001",
+        "name": "主體",
+        "size_mm": [
+          70,
+          38,
+          0.5
+        ],
+        "center_mm": [
+          0,
+          0,
+          35
+        ],
+        "material": "card",
+        "shape": "box",
+        "density_kg_m3": 500,
+        "density_status": "assumed",
+        "holes": [],
+        "notes": "CR04/CR05候選：連體臺灣黑熊主體區域（黑色外觀＋胸前白色V紋）"
+      },
+      {
+        "id": "BB-P01-P002",
+        "name": "左前腳",
+        "size_mm": [
+          18.0,
+          0.5,
+          34.75
+        ],
+        "center_mm": [
+          24,
+          -19,
+          17.375
+        ],
+        "material": "card",
+        "shape": "box",
+        "density_kg_m3": 500,
+        "density_status": "assumed",
+        "holes": [],
+        "notes": "CR04候選：連體紙張腿部區域（折彎中性面模型，折線R=1.0mm，非獨立切離剛體）"
+      },
+      {
+        "id": "BB-P01-P003",
+        "name": "右前腳",
+        "size_mm": [
+          18.0,
+          0.5,
+          34.75
+        ],
+        "center_mm": [
+          24,
+          19,
+          17.375
+        ],
+        "material": "card",
+        "shape": "box",
+        "density_kg_m3": 500,
+        "density_status": "assumed",
+        "holes": [],
+        "notes": "CR04候選：連體紙張腿部區域（折彎中性面模型，折線R=1.0mm，非獨立切離剛體）"
+      },
+      {
+        "id": "BB-P01-P004",
+        "name": "左後腳",
+        "size_mm": [
+          18.0,
+          0.5,
+          34.75
+        ],
+        "center_mm": [
+          -24,
+          -19,
+          17.375
+        ],
+        "material": "card",
+        "shape": "box",
+        "density_kg_m3": 500,
+        "density_status": "assumed",
+        "holes": [],
+        "notes": "CR04候選：連體紙張腿部區域（折彎中性面模型，折線R=1.0mm，非獨立切離剛體）"
+      },
+      {
+        "id": "BB-P01-P005",
+        "name": "右後腳",
+        "size_mm": [
+          18.0,
+          0.5,
+          34.75
+        ],
+        "center_mm": [
+          -24,
+          19,
+          17.375
+        ],
+        "material": "card",
+        "shape": "box",
+        "density_kg_m3": 500,
+        "density_status": "assumed",
+        "holes": [],
+        "notes": "CR04候選：連體紙張腿部區域（折彎中性面模型，折線R=1.0mm，非獨立切離剛體）"
+      },
+      {
+        "id": "BB-P01-P006",
+        "name": "頭部示意",
+        "size_mm": [
+          18,
+          22,
+          0.5
+        ],
+        "center_mm": [
+          44,
+          0,
+          35
+        ],
+        "material": "card",
+        "shape": "box",
+        "density_kg_m3": 500,
+        "density_status": "assumed",
+        "holes": [],
+        "notes": "CR04/CR05候選：連體臺灣黑熊頭部區域（含圓耳與吻部輪廓，與主體一體）"
+      }
+    ],
+    "revision": "1.2-NEON-CANDIDATE",
+    "joints": [
+      {
+        "kind": "flexure",
+        "parent": "BB-P01-P001",
+        "child": "BB-P01-P002",
+        "anchor_mm": [
+          24,
+          -19,
+          35
+        ],
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "range_deg": [
+          -20,
+          20
+        ]
+      },
+      {
+        "kind": "flexure",
+        "parent": "BB-P01-P001",
+        "child": "BB-P01-P003",
+        "anchor_mm": [
+          24,
+          19,
+          35
+        ],
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "range_deg": [
+          -20,
+          20
+        ]
+      },
+      {
+        "kind": "flexure",
+        "parent": "BB-P01-P001",
+        "child": "BB-P01-P004",
+        "anchor_mm": [
+          -24,
+          -19,
+          35
+        ],
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "range_deg": [
+          -20,
+          20
+        ]
+      },
+      {
+        "kind": "flexure",
+        "parent": "BB-P01-P001",
+        "child": "BB-P01-P005",
+        "anchor_mm": [
+          -24,
+          19,
+          35
+        ],
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "range_deg": [
+          -20,
+          20
+        ]
+      }
+    ],
+    "parameters": {
+      "body_length_mm": 70,
+      "body_width_mm": 38,
+      "leg_width_mm": 18,
+      "leg_length_mm": 35,
+      "head_length_mm": 18,
+      "head_width_mm": 22,
+      "grammage_g_m2": 250,
+      "foot_trim_mm": 1.5,
+      "paper_EI_Nm2": null,
+      "sheet_mode": "single_continuous_sheet_neutral_surface",
+      "bend_radius_mm": 1.0,
+      "nominal_card_thickness_mm": 0.5,
+      "appearance_spec": "Formosan Black Bear (black body, white V-shaped chest mark; NOT polar bear or panda)"
+    },
+    "baseline_ssot_sha256": "071c33697a4fd8028e4632dd6db8828025d685d5433c1829a8087df8751926c1"
+  },
+  {
+    "id": "W01",
+    "name": "木製自走鳥",
+    "lab": "LAB02",
+    "status": "UNTESTED_CANDIDATE",
+    "coordinate": "x downhill, y lateral, z up; mm",
+    "geometry": "CR03/CR05 candidate: 0.5 mm axial play per side, elastic grip stop collars, original bird silhouette",
+    "parts": [
+      {
+        "id": "BB-W01-P001",
+        "name": "主體白模",
+        "size_mm": [
+          64,
+          16,
+          58
+        ],
+        "center_mm": [
+          0,
+          0,
+          54
+        ],
+        "material": "wood",
+        "shape": "box",
+        "density_kg_m3": 600,
+        "density_status": "assumed",
+        "holes": [
+          {
+            "center_xz_mm": [
+              0,
+              29
+            ],
+            "diameter_mm": 4.2
+          }
+        ],
+        "notes": "候選尺寸；質量以實測替代估值"
+      },
+      {
+        "id": "BB-W01-P002",
+        "name": "左腳白模",
+        "size_mm": [
+          42,
+          8,
+          32
+        ],
+        "center_mm": [
+          0,
+          -14,
+          16
+        ],
+        "material": "wood",
+        "shape": "rocker_plate",
+        "density_kg_m3": 600,
+        "density_status": "assumed",
+        "holes": [
+          {
+            "center_xz_mm": [
+              0,
+              29
+            ],
+            "diameter_mm": 4.4
+          }
+        ],
+        "notes": "候選尺寸；質量以實測替代估值",
+        "rocker_radius_mm": 45
+      },
+      {
+        "id": "BB-W01-P003",
+        "name": "右腳白模",
+        "size_mm": [
+          42,
+          8,
+          32
+        ],
+        "center_mm": [
+          0,
+          14,
+          16
+        ],
+        "material": "wood",
+        "shape": "rocker_plate",
+        "density_kg_m3": 600,
+        "density_status": "assumed",
+        "holes": [
+          {
+            "center_xz_mm": [
+              0,
+              29
+            ],
+            "diameter_mm": 4.4
+          }
+        ],
+        "notes": "候選尺寸；質量以實測替代估值",
+        "rocker_radius_mm": 45
+      },
+      {
+        "id": "BB-W01-P004",
+        "name": "轉軸示意",
+        "size_mm": [
+          4,
+          44,
+          4
+        ],
+        "center_mm": [
+          0,
+          0,
+          29
+        ],
+        "material": "metal",
+        "shape": "cylinder_y",
+        "density_kg_m3": 7800,
+        "density_status": "assumed",
+        "holes": [],
+        "notes": "候選尺寸；質量以實測替代估值"
+      },
+      {
+        "id": "BB-W01-P005",
+        "name": "左間隔片",
+        "size_mm": [
+          8.0,
+          1.5,
+          8.0
+        ],
+        "center_mm": [
+          0.0,
+          -8.75,
+          29.0
+        ],
+        "material": "metal",
+        "shape": "cylinder_y",
+        "density_kg_m3": 7800,
+        "density_status": "assumed",
+        "holes": [
+          {
+            "center_xz_mm": [
+              0,
+              29
+            ],
+            "diameter_mm": 4.2
+          }
+        ],
+        "notes": "CR03候選：厚度由2.0改為1.5mm，提供單側0.5mm軸向遊隙"
+      },
+      {
+        "id": "BB-W01-P006",
+        "name": "右間隔片",
+        "size_mm": [
+          8.0,
+          1.5,
+          8.0
+        ],
+        "center_mm": [
+          0.0,
+          8.75,
+          29.0
+        ],
+        "material": "metal",
+        "shape": "cylinder_y",
+        "density_kg_m3": 7800,
+        "density_status": "assumed",
+        "holes": [
+          {
+            "center_xz_mm": [
+              0,
+              29
+            ],
+            "diameter_mm": 4.2
+          }
+        ],
+        "notes": "CR03候選：厚度由2.0改為1.5mm，提供單側0.5mm軸向遊隙"
+      },
+      {
+        "id": "BB-W01-P007",
+        "name": "軸端止脫環",
+        "size_mm": [
+          8,
+          2,
+          8
+        ],
+        "center_mm": [
+          0.0,
+          -19.5,
+          29.0
+        ],
+        "material": "silicone_elastomer",
+        "shape": "cylinder_y",
+        "density_kg_m3": 950,
+        "density_status": "assumed",
+        "holes": [
+          {
+            "center_xz_mm": [
+              0.0,
+              29.0
+            ],
+            "diameter_mm": 3.6,
+            "fit_type": "elastic_interference_on_4.0mm_shaft"
+          }
+        ],
+        "notes": "CR03候選：彈性矽膠止脫環(內徑3.6mm緊配Ø4.0軸)，提供0.5mm外側遊隙與1.5mm軸端餘量"
+      },
+      {
+        "id": "BB-W01-P008",
+        "name": "軸端止脫環",
+        "size_mm": [
+          8,
+          2,
+          8
+        ],
+        "center_mm": [
+          0.0,
+          19.5,
+          29.0
+        ],
+        "material": "silicone_elastomer",
+        "shape": "cylinder_y",
+        "density_kg_m3": 950,
+        "density_status": "assumed",
+        "holes": [
+          {
+            "center_xz_mm": [
+              0.0,
+              29.0
+            ],
+            "diameter_mm": 3.6,
+            "fit_type": "elastic_interference_on_4.0mm_shaft"
+          }
+        ],
+        "notes": "CR03候選：彈性矽膠止脫環(內徑3.6mm緊配Ø4.0軸)，提供0.5mm外側遊隙與1.5mm軸端餘量"
+      }
+    ],
+    "revision": "1.2-NEON-CANDIDATE",
+    "joints": [
+      {
+        "kind": "revolute",
+        "parent": "BB-W01-P001",
+        "child": "BB-W01-P002",
+        "anchor_mm": [
+          0,
+          -14,
+          29
+        ],
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "range_deg": [
+          -25,
+          25
+        ]
+      },
+      {
+        "kind": "revolute",
+        "parent": "BB-W01-P001",
+        "child": "BB-W01-P003",
+        "anchor_mm": [
+          0,
+          14,
+          29
+        ],
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "range_deg": [
+          -25,
+          25
+        ]
+      }
+    ],
+    "parameters": {
+      "shaft_d_mm": 4,
+      "body_hole_mm": 4.2,
+      "leg_hole_mm": 4.4,
+      "rocker_radius_mm": 45,
+      "board_thickness_mm": 8,
+      "side_play_mm": 0.5,
+      "axial_play_per_side_mm": 0.5,
+      "retainer_type": "silicone_grip_collar_ID3.6mm_on_4.0mm_shaft"
+    },
+    "baseline_ssot_sha256": "071c33697a4fd8028e4632dd6db8828025d685d5433c1829a8087df8751926c1"
+  },
+  {
+    "id": "M01",
+    "name": "多媒材配重雙足",
+    "lab": "LAB03",
+    "status": "UNTESTED_CANDIDATE",
+    "coordinate": "x downhill, y lateral, z up; mm",
+    "geometry": "CR01/CR02/CR03/CR05 candidate: through-bored counterweights, inner retention collars, mortise-tenon feet, robot visor badge",
+    "parts": [
+      {
+        "id": "BB-M01-P001",
+        "name": "橫樑",
+        "size_mm": [
+          4.0,
+          184.0,
+          4.0
+        ],
+        "center_mm": [
+          0,
+          0,
+          65
+        ],
+        "material": "wood",
+        "shape": "cylinder_y",
+        "density_kg_m3": 600,
+        "density_status": "assumed",
+        "holes": [],
+        "notes": "CR01/CR03候選：橫樑加長至184mm(±92mm)，確保端帽完整咬合並保留1.0mm軸端安全餘量"
+      },
+      {
+        "id": "BB-M01-P002",
+        "name": "左腿",
+        "size_mm": [
+          10.0,
+          3.0,
+          64.4
+        ],
+        "center_mm": [
+          0,
+          -14,
+          35.8
+        ],
+        "material": "wood",
+        "shape": "box",
+        "density_kg_m3": 600,
+        "density_status": "assumed",
+        "holes": [
+          {
+            "center_xz_mm": [
+              0,
+              65
+            ],
+            "diameter_mm": 4.4
+          }
+        ],
+        "notes": "CR02候選：下端縮至Z=3.6mm，插入足板4.5mm定位榫槽(留0.1mm底膠縫)"
+      },
+      {
+        "id": "BB-M01-P003",
+        "name": "右腿",
+        "size_mm": [
+          10.0,
+          3.0,
+          64.4
+        ],
+        "center_mm": [
+          0,
+          14,
+          35.8
+        ],
+        "material": "wood",
+        "shape": "box",
+        "density_kg_m3": 600,
+        "density_status": "assumed",
+        "holes": [
+          {
+            "center_xz_mm": [
+              0,
+              65
+            ],
+            "diameter_mm": 4.4
+          }
+        ],
+        "notes": "CR02候選：下端縮至Z=3.6mm，插入足板4.5mm定位榫槽(留0.1mm底膠縫)"
+      },
+      {
+        "id": "BB-M01-P004",
+        "name": "左足",
+        "size_mm": [
+          55,
+          14,
+          8
+        ],
+        "center_mm": [
+          5,
+          -14,
+          4
+        ],
+        "material": "wood",
+        "shape": "rocker_plate",
+        "density_kg_m3": 600,
+        "density_status": "assumed",
+        "holes": [],
+        "notes": "CR02候選：新增10.2×3.2×深4.5mm定位榫槽，消除180mm^3重疊並保留2.99mm弧底壁厚",
+        "rocker_radius_mm": 100,
+        "mortise_pocket_mm": {
+          "center_mm": [
+            0.0,
+            -14.0,
+            5.75
+          ],
+          "size_mm": [
+            10.2,
+            3.2,
+            4.5
+          ],
+          "z_range_mm": [
+            3.5,
+            8.0
+          ],
+          "min_wall_above_arc_mm": 2.99
+        }
+      },
+      {
+        "id": "BB-M01-P005",
+        "name": "右足",
+        "size_mm": [
+          55,
+          14,
+          8
+        ],
+        "center_mm": [
+          5,
+          14,
+          4
+        ],
+        "material": "wood",
+        "shape": "rocker_plate",
+        "density_kg_m3": 600,
+        "density_status": "assumed",
+        "holes": [],
+        "notes": "CR02候選：新增10.2×3.2×深4.5mm定位榫槽，消除180mm^3重疊並保留2.99mm弧底壁厚",
+        "rocker_radius_mm": 100,
+        "mortise_pocket_mm": {
+          "center_mm": [
+            0.0,
+            14.0,
+            5.75
+          ],
+          "size_mm": [
+            10.2,
+            3.2,
+            4.5
+          ],
+          "z_range_mm": [
+            3.5,
+            8.0
+          ],
+          "min_wall_above_arc_mm": 2.99
+        }
+      },
+      {
+        "id": "BB-M01-P006",
+        "name": "左配重",
+        "size_mm": [
+          12,
+          12,
+          12
+        ],
+        "center_mm": [
+          0,
+          -82,
+          65
+        ],
+        "material": "metal",
+        "shape": "box",
+        "density_kg_m3": 7800,
+        "density_status": "assumed",
+        "holes": [
+          {
+            "center_xz_mm": [
+              0.0,
+              65.0
+            ],
+            "diameter_mm": 4.2,
+            "fit_type": "clearance_on_4.0mm_bar"
+          }
+        ],
+        "notes": "CR01候選：新增Ø4.2mm貫穿通孔，消除150.8mm^3橫桿干涉，由內外止動套正向夾持"
+      },
+      {
+        "id": "BB-M01-P007",
+        "name": "右配重",
+        "size_mm": [
+          12,
+          12,
+          12
+        ],
+        "center_mm": [
+          0,
+          82,
+          65
+        ],
+        "material": "metal",
+        "shape": "box",
+        "density_kg_m3": 7800,
+        "density_status": "assumed",
+        "holes": [
+          {
+            "center_xz_mm": [
+              0.0,
+              65.0
+            ],
+            "diameter_mm": 4.2,
+            "fit_type": "clearance_on_4.0mm_bar"
+          }
+        ],
+        "notes": "CR01候選：新增Ø4.2mm貫穿通孔，消除150.8mm^3橫桿干涉，由內外止動套正向夾持"
+      },
+      {
+        "id": "BB-M01-P008",
+        "name": "中間軸套",
+        "size_mm": [
+          8,
+          24,
+          8
+        ],
+        "center_mm": [
+          0,
+          0,
+          65
+        ],
+        "material": "plastic",
+        "shape": "cylinder_y",
+        "density_kg_m3": 950,
+        "density_status": "assumed",
+        "holes": [
+          {
+            "center_xz_mm": [
+              0,
+              65
+            ],
+            "diameter_mm": 4.2
+          }
+        ],
+        "notes": "候選尺寸；質量以實測替代估值"
+      },
+      {
+        "id": "BB-M01-P009",
+        "name": "止動套/固定帽",
+        "size_mm": [
+          8,
+          3,
+          8
+        ],
+        "center_mm": [
+          0.0,
+          -17.5,
+          65.0
+        ],
+        "material": "silicone_elastomer",
+        "shape": "cylinder_y",
+        "density_kg_m3": 950,
+        "density_status": "assumed",
+        "holes": [
+          {
+            "center_xz_mm": [
+              0.0,
+              65.0
+            ],
+            "diameter_mm": 3.6,
+            "fit_type": "elastic_interference"
+          }
+        ],
+        "notes": "CR03候選：腿外側止動套，調整至±17.5mm(留0.5mm軸向遊隙)"
+      },
+      {
+        "id": "BB-M01-P010",
+        "name": "止動套/固定帽",
+        "size_mm": [
+          8,
+          3,
+          8
+        ],
+        "center_mm": [
+          0.0,
+          17.5,
+          65.0
+        ],
+        "material": "silicone_elastomer",
+        "shape": "cylinder_y",
+        "density_kg_m3": 950,
+        "density_status": "assumed",
+        "holes": [
+          {
+            "center_xz_mm": [
+              0.0,
+              65.0
+            ],
+            "diameter_mm": 3.6,
+            "fit_type": "elastic_interference"
+          }
+        ],
+        "notes": "CR03候選：腿外側止動套，調整至±17.5mm(留0.5mm軸向遊隙)"
+      },
+      {
+        "id": "BB-M01-P011",
+        "name": "止動套/固定帽",
+        "size_mm": [
+          8,
+          3,
+          8
+        ],
+        "center_mm": [
+          0.0,
+          -89.5,
+          65.0
+        ],
+        "material": "silicone_elastomer",
+        "shape": "cylinder_y",
+        "density_kg_m3": 950,
+        "density_status": "assumed",
+        "holes": [
+          {
+            "center_xz_mm": [
+              0.0,
+              65.0
+            ],
+            "diameter_mm": 3.6,
+            "fit_type": "elastic_interference"
+          }
+        ],
+        "notes": "CR01/CR03候選：端帽內移至±89.5mm並完整包覆於184mm橫桿上，正向止脫配重"
+      },
+      {
+        "id": "BB-M01-P012",
+        "name": "止動套/固定帽",
+        "size_mm": [
+          8,
+          3,
+          8
+        ],
+        "center_mm": [
+          0.0,
+          89.5,
+          65.0
+        ],
+        "material": "silicone_elastomer",
+        "shape": "cylinder_y",
+        "density_kg_m3": 950,
+        "density_status": "assumed",
+        "holes": [
+          {
+            "center_xz_mm": [
+              0.0,
+              65.0
+            ],
+            "diameter_mm": 3.6,
+            "fit_type": "elastic_interference"
+          }
+        ],
+        "notes": "CR01/CR03候選：端帽內移至±89.5mm並完整包覆於184mm橫桿上，正向止脫配重"
+      },
+      {
+        "id": "BB-M01-P013",
+        "name": "左配重內側止動套",
+        "size_mm": [
+          8.0,
+          3.0,
+          8.0
+        ],
+        "center_mm": [
+          0.0,
+          -74.5,
+          65.0
+        ],
+        "material": "silicone_elastomer",
+        "shape": "cylinder_y",
+        "density_kg_m3": 1150,
+        "density_status": "assumed",
+        "holes": [
+          {
+            "center_xz_mm": [
+              0.0,
+              65.0
+            ],
+            "diameter_mm": 3.6,
+            "fit_type": "elastic_interference"
+          }
+        ],
+        "notes": "CR01新增永久ID：左配重內側正向止動套，防止配重向內滑動"
+      },
+      {
+        "id": "BB-M01-P014",
+        "name": "右配重內側止動套",
+        "size_mm": [
+          8.0,
+          3.0,
+          8.0
+        ],
+        "center_mm": [
+          0.0,
+          74.5,
+          65.0
+        ],
+        "material": "silicone_elastomer",
+        "shape": "cylinder_y",
+        "density_kg_m3": 1150,
+        "density_status": "assumed",
+        "holes": [
+          {
+            "center_xz_mm": [
+              0.0,
+              65.0
+            ],
+            "diameter_mm": 3.6,
+            "fit_type": "elastic_interference"
+          }
+        ],
+        "notes": "CR01新增永久ID：右配重內側正向止動套，防止配重向內滑動"
+      },
+      {
+        "id": "BB-M01-P015",
+        "name": "機器人護目鏡胸牌(可選實體外觀件)",
+        "size_mm": [
+          3.0,
+          20.0,
+          14.0
+        ],
+        "center_mm": [
+          5.5,
+          0.0,
+          65.0
+        ],
+        "material": "wood",
+        "shape": "box",
+        "density_kg_m3": 600,
+        "density_status": "assumed",
+        "holes": [],
+        "notes": "CR05新增永久ID：黏於中間軸套P008前端之輕量雷切胸牌(約0.5g)，已納入重心與干涉分析"
+      }
+    ],
+    "revision": "1.2-NEON-CANDIDATE",
+    "joints": [
+      {
+        "kind": "revolute",
+        "parent": "BB-M01-P001",
+        "child": "BB-M01-P002",
+        "anchor_mm": [
+          0,
+          -14,
+          65
+        ],
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "range_deg": [
+          -25,
+          25
+        ]
+      },
+      {
+        "kind": "revolute",
+        "parent": "BB-M01-P001",
+        "child": "BB-M01-P003",
+        "anchor_mm": [
+          0,
+          14,
+          65
+        ],
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "range_deg": [
+          -25,
+          25
+        ]
+      }
+    ],
+    "parameters": {
+      "shaft_d_mm": 4,
+      "leg_hole_mm": 4.4,
+      "rocker_radius_mm": 100,
+      "balance_offset_mm": 82,
+      "mass_per_weight_g": null
+    },
+    "baseline_ssot_sha256": "071c33697a4fd8028e4632dd6db8828025d685d5433c1829a8087df8751926c1"
+  },
+  {
+    "id": "L01",
+    "name": "雷切自走恐龍",
+    "lab": "LAB04",
+    "status": "UNTESTED_CANDIDATE",
+    "coordinate": "x downhill, y lateral, z up; mm",
+    "geometry": "CR03/CR05/CR06 candidate: original laser-cut dinosaur silhouette, 0.5 mm axial play, elastic grip retainers",
+    "parts": [
+      {
+        "id": "BB-L01-P001",
+        "name": "左側板白模",
+        "size_mm": [
+          110,
+          3,
+          65
+        ],
+        "center_mm": [
+          0,
+          -12,
+          60
+        ],
+        "material": "wood",
+        "shape": "box",
+        "density_kg_m3": 600,
+        "density_status": "assumed",
+        "holes": [
+          {
+            "center_xz_mm": [
+              0,
+              40
+            ],
+            "diameter_mm": 4.2
+          }
+        ],
+        "notes": "候選尺寸；質量以實測替代估值"
+      },
+      {
+        "id": "BB-L01-P002",
+        "name": "右側板白模",
+        "size_mm": [
+          110,
+          3,
+          65
+        ],
+        "center_mm": [
+          0,
+          12,
+          60
+        ],
+        "material": "wood",
+        "shape": "box",
+        "density_kg_m3": 600,
+        "density_status": "assumed",
+        "holes": [
+          {
+            "center_xz_mm": [
+              0,
+              40
+            ],
+            "diameter_mm": 4.2
+          }
+        ],
+        "notes": "候選尺寸；質量以實測替代估值"
+      },
+      {
+        "id": "BB-L01-P003",
+        "name": "前隔板",
+        "size_mm": [
+          18,
+          21,
+          3
+        ],
+        "center_mm": [
+          30,
+          0,
+          55
+        ],
+        "material": "wood",
+        "shape": "box",
+        "density_kg_m3": 600,
+        "density_status": "assumed",
+        "holes": [],
+        "notes": "候選尺寸；質量以實測替代估值"
+      },
+      {
+        "id": "BB-L01-P004",
+        "name": "後隔板",
+        "size_mm": [
+          18,
+          21,
+          3
+        ],
+        "center_mm": [
+          -30,
+          0,
+          55
+        ],
+        "material": "wood",
+        "shape": "box",
+        "density_kg_m3": 600,
+        "density_status": "assumed",
+        "holes": [],
+        "notes": "候選尺寸；質量以實測替代估值"
+      },
+      {
+        "id": "BB-L01-P005",
+        "name": "左腿白模",
+        "size_mm": [
+          35,
+          3,
+          45
+        ],
+        "center_mm": [
+          0,
+          -17,
+          22.5
+        ],
+        "material": "wood",
+        "shape": "rocker_plate",
+        "density_kg_m3": 600,
+        "density_status": "assumed",
+        "holes": [
+          {
+            "center_xz_mm": [
+              0,
+              40
+            ],
+            "diameter_mm": 4.4
+          }
+        ],
+        "notes": "候選尺寸；質量以實測替代估值",
+        "rocker_radius_mm": 40
+      },
+      {
+        "id": "BB-L01-P006",
+        "name": "右腿白模",
+        "size_mm": [
+          35,
+          3,
+          45
+        ],
+        "center_mm": [
+          0,
+          17,
+          22.5
+        ],
+        "material": "wood",
+        "shape": "rocker_plate",
+        "density_kg_m3": 600,
+        "density_status": "assumed",
+        "holes": [
+          {
+            "center_xz_mm": [
+              0,
+              40
+            ],
+            "diameter_mm": 4.4
+          }
+        ],
+        "notes": "候選尺寸；質量以實測替代估值",
+        "rocker_radius_mm": 40
+      },
+      {
+        "id": "BB-L01-P007",
+        "name": "轉軸示意",
+        "size_mm": [
+          4,
+          44,
+          4
+        ],
+        "center_mm": [
+          0,
+          0,
+          40
+        ],
+        "material": "metal",
+        "shape": "cylinder_y",
+        "density_kg_m3": 7800,
+        "density_status": "assumed",
+        "holes": [],
+        "notes": "候選尺寸；質量以實測替代估值"
+      },
+      {
+        "id": "BB-L01-P008",
+        "name": "隔片",
+        "size_mm": [
+          8,
+          1.5,
+          8
+        ],
+        "center_mm": [
+          0.0,
+          -14.25,
+          40.0
+        ],
+        "material": "plastic",
+        "shape": "cylinder_y",
+        "density_kg_m3": 950,
+        "density_status": "assumed",
+        "holes": [
+          {
+            "center_xz_mm": [
+              0,
+              40
+            ],
+            "diameter_mm": 4.2
+          }
+        ],
+        "notes": "CR03候選：貼齊側板外側(±13.5..±15.0mm)，保留0.5mm明確軸向遊隙"
+      },
+      {
+        "id": "BB-L01-P009",
+        "name": "隔片",
+        "size_mm": [
+          8,
+          1.5,
+          8
+        ],
+        "center_mm": [
+          0.0,
+          14.25,
+          40.0
+        ],
+        "material": "plastic",
+        "shape": "cylinder_y",
+        "density_kg_m3": 950,
+        "density_status": "assumed",
+        "holes": [
+          {
+            "center_xz_mm": [
+              0,
+              40
+            ],
+            "diameter_mm": 4.2
+          }
+        ],
+        "notes": "CR03候選：貼齊側板外側(±13.5..±15.0mm)，保留0.5mm明確軸向遊隙"
+      },
+      {
+        "id": "BB-L01-P010",
+        "name": "止脫環",
+        "size_mm": [
+          8,
+          1.5,
+          8
+        ],
+        "center_mm": [
+          0.0,
+          -19.75,
+          40.0
+        ],
+        "material": "silicone_elastomer",
+        "shape": "cylinder_y",
+        "density_kg_m3": 950,
+        "density_status": "assumed",
+        "holes": [
+          {
+            "center_xz_mm": [
+              0.0,
+              40.0
+            ],
+            "diameter_mm": 3.6,
+            "fit_type": "elastic_interference_on_4.0mm_shaft"
+          }
+        ],
+        "notes": "CR03候選：彈性矽膠止脫環(內徑3.6mm緊配Ø4.0軸)，外側遊隙0.5mm，軸端餘量1.5mm"
+      },
+      {
+        "id": "BB-L01-P011",
+        "name": "止脫環",
+        "size_mm": [
+          8,
+          1.5,
+          8
+        ],
+        "center_mm": [
+          0.0,
+          19.75,
+          40.0
+        ],
+        "material": "silicone_elastomer",
+        "shape": "cylinder_y",
+        "density_kg_m3": 950,
+        "density_status": "assumed",
+        "holes": [
+          {
+            "center_xz_mm": [
+              0.0,
+              40.0
+            ],
+            "diameter_mm": 3.6,
+            "fit_type": "elastic_interference_on_4.0mm_shaft"
+          }
+        ],
+        "notes": "CR03候選：彈性矽膠止脫環(內徑3.6mm緊配Ø4.0軸)，外側遊隙0.5mm，軸端餘量1.5mm"
+      }
+    ],
+    "revision": "1.2-NEON-CANDIDATE",
+    "joints": [
+      {
+        "kind": "revolute",
+        "parent": "BB-L01-P001",
+        "child": "BB-L01-P005",
+        "anchor_mm": [
+          0,
+          -17,
+          40
+        ],
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "range_deg": [
+          -25,
+          25
+        ]
+      },
+      {
+        "kind": "revolute",
+        "parent": "BB-L01-P001",
+        "child": "BB-L01-P006",
+        "anchor_mm": [
+          0,
+          17,
+          40
+        ],
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "range_deg": [
+          -25,
+          25
+        ]
+      }
+    ],
+    "parameters": {
+      "plate_mm": 3,
+      "shaft_d_mm": 4,
+      "body_hole_mm": 4.2,
+      "leg_hole_mm": 4.4,
+      "rocker_radius_mm": 40,
+      "kerf_mm": null,
+      "spacer_join": "黏接；固化後確認，禁止黏住擺腳",
+      "axial_play_per_side_mm": 0.5,
+      "retainer_type": "silicone_grip_collar_ID3.6mm_on_4.0mm_shaft"
+    },
+    "baseline_ssot_sha256": "071c33697a4fd8028e4632dd6db8828025d685d5433c1829a8087df8751926c1"
+  }
+]
