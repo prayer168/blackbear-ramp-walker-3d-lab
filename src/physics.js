@@ -207,13 +207,33 @@ export class RampWalkerSimulation {
     const f = computeInstantForces(modelId, angleDeg, mu, dxMm, dzMm, this.psi);
     this.latestForces = f;
 
-    // 1. Pitch Rotational Dynamics: I_y * alpha_psi = tau_pitch - c_psi * omega_psi
+    // 1. Coulomb Slip Dynamics (checked when still upright): if F_g,parallel > mu * N -> uncontrolled slide down ramp
+    if (f.isSlipping && Math.abs(this.psi) < 0.15 && f.tipState === 'INSIDE') {
+      const aSlip = Math.max(0.15, (f.FgDown - f.Fk) / f.m);
+      this.v += aSlip * h;
+      this.s += this.v * h;
+      this.yaw = Math.min(0.95, this.yaw + (0.6 + this.v * 1.4) * h);
+      this.phi *= Math.exp(-3.0 * h);
+
+      // Free-fall once sliding past ramp end (0.44 m)
+      if (this.s > 0.44) {
+        this.vy -= G * h;
+        this.fallY += this.vy * h * 0.35;
+        this.psi += 3.5 * h;
+      }
+      this.observedRegime = 'SLIP_FALL';
+      if (this.s > 0.56 || this.fallY < -0.18) {
+        this.finished = true;
+      }
+      return;
+    }
+
+    // 2. Pitch Rotational Dynamics: I_y * alpha_psi = tau_pitch - c_psi * omega_psi
     const maxTipRad = Math.PI * 0.48;
     if (f.tipState === 'FORWARD' || f.tipState === 'BACKWARD') {
       const alphaPsi = f.tauPitch / f.Iy - 1.2 * this.omegaPsi;
       this.omegaPsi += alphaPsi * h;
       this.psi += this.omegaPsi * h;
-      // Forward tip advances slightly along pivot; backward tip shifts slightly back
       this.v = Math.max(-0.18, Math.min(0.25, this.omegaPsi * 0.032));
       this.s += this.v * h;
 
@@ -231,29 +251,6 @@ export class RampWalkerSimulation {
         this.observedRegime = 'BACKWARD_TIP';
       } else {
         this.observedRegime = this.psi >= 0 ? 'FORWARD_TIP' : 'BACKWARD_TIP';
-      }
-      return;
-    }
-
-    // 2. Coulomb Slip Dynamics: if F_g,parallel > mu * N -> uncontrolled acceleration down ramp
-    if (f.isSlipping) {
-      const aSlip = Math.max(0.15, (f.FgDown - f.Fk) / f.m);
-      this.v += aSlip * h;
-      this.s += this.v * h;
-      // Yaw & nose-down instability during uncontrolled slide
-      this.yaw = Math.min(0.95, this.yaw + (0.6 + this.v * 1.4) * h);
-      this.psi = Math.min(0.32, this.psi + 0.4 * h);
-      this.phi *= Math.exp(-3.0 * h);
-
-      // Free-fall once sliding past ramp end (0.44 m)
-      if (this.s > 0.44) {
-        this.vy -= G * h;
-        this.fallY += this.vy * h * 0.35;
-        this.psi += 3.5 * h;
-      }
-      this.observedRegime = 'SLIP_FALL';
-      if (this.s > 0.56 || this.fallY < -0.18) {
-        this.finished = true;
       }
       return;
     }
