@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>黑熊老師自走玩具 3D 拆解與斜坡物理探究實驗室</title>
-  <script type="module" crossorigin src="./assets/index-CEHwTBs-.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-BciM3zQr.css">
+  <script type="module" crossorigin src="./assets/index-CEx735-J.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-DIeRDj7v.css">
 </head>
 <body>
   <div id="app">
@@ -161,12 +161,10 @@
               </label>
             </div>
 
-            <div class="quick-grid-5">
-              <button class="pill-btn preset-btn" data-preset="walk">穩定自走</button>
-              <button class="pill-btn preset-btn" data-preset="stick">靜止不動</button>
-              <button class="pill-btn preset-btn" data-preset="slip">打滑跌落</button>
-              <button class="pill-btn preset-btn" data-preset="forward">前傾翻倒</button>
-              <button class="pill-btn preset-btn" data-preset="backward">後傾仰倒</button>
+            <div class="formula-bar" id="formula-bar">
+              <span>mg·sinθ = <strong id="f-mg-down">0.0</strong> mN</span>
+              <span>μ·N = <strong id="f-fs-max">0.0</strong> mN</span>
+              <span>步數：<strong id="f-steps">0</strong></span>
             </div>
 
             <div class="sim-controls">

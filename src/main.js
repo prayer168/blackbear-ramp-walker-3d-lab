@@ -1,7 +1,15 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { evaluateRampPhysics, MODEL_PHYSICS_SPEC } from './physics.js';
+import {
+  computeInstantForces,
+  evaluatePhaseCell,
+  buildPhysicsExplanation,
+  RampWalkerSimulation,
+  MODEL_PHYSICS_SPEC,
+} from './physics.js';
+
+const sim = new RampWalkerSimulation();
 
 const MM = 0.001;
 
@@ -590,19 +598,19 @@ function setMode(mode) {
   applyVisualModes();
 }
 
-function updatePhysicsVisuals() {
-  const res = evaluateRampPhysics(state.modelId, state.angleDeg, state.mu, state.dxMm, state.dzMm);
-  const theta = (state.angleDeg * Math.PI) / 180;
+function updatePhysicsVisuals(observedMeta = null, observedRegime = null) {
+  const f = computeInstantForces(state.modelId, state.angleDeg, state.mu, state.dxMm, state.dzMm, sim.psi);
+  const theta = f.theta;
 
   rampPivot.rotation.z = -theta;
 
-  const [cx, , cz] = res.comMm;
+  const [cx, , cz] = f.comMm;
   const comVec = new THREE.Vector3(cx * MM, cz * MM, 0);
   comSphere.position.copy(comVec);
 
-  const projVec = new THREE.Vector3(res.projX * MM, 0.0018, 0);
+  const projVec = new THREE.Vector3(f.projXMm * MM, 0.0018, 0);
   projDot.position.copy(projVec);
-  projDot.material.color.setHex(res.insideSupport ? 0x22c55e : 0xef4444);
+  projDot.material.color.setHex(f.insideSupport ? 0x22c55e : 0xef4444);
 
   plumbLineGeo.setFromPoints([comVec, projVec]);
 
@@ -611,41 +619,43 @@ function updatePhysicsVisuals() {
   const supMid = ((spec.supportFrontMm + spec.supportRearMm) / 2) * MM;
   supportPad.scale.set(supW / 0.04, 1, 1);
   supportPad.position.set(supMid, 0.0014, 0);
-  supportPad.material.color.setHex(res.insideSupport ? 0x22c55e : 0xef4444);
+  supportPad.material.color.setHex(f.insideSupport ? 0x22c55e : 0xef4444);
 
   arrowGravity.position.copy(comVec);
   arrowGravity.setDirection(new THREE.Vector3(Math.sin(theta), -Math.cos(theta), 0).normalize());
 
-  arrowNormal.position.set(res.projX * MM, 0.002, 0);
+  arrowNormal.position.set(f.projXMm * MM, 0.002, 0);
   arrowNormal.setDirection(new THREE.Vector3(0, 1, 0));
 
-  arrowFriction.position.set(res.projX * MM, 0.003, 0);
+  arrowFriction.position.set(f.projXMm * MM, 0.003, 0);
   arrowFriction.setDirection(new THREE.Vector3(-1, 0, 0));
   arrowFriction.setLength(Math.max(0.014, Math.min(0.058, state.mu * 0.08)));
 
-  // Fix I-02: Preserve hidden class whenever not in physics mode!
+  // Live Newtonian formula bar
+  document.getElementById('f-mg-down').textContent = (f.FgDown * 1000).toFixed(1);
+  document.getElementById('f-fs-max').textContent = (f.FsMax * 1000).toFixed(1);
+  document.getElementById('f-steps').textContent = String(sim.stepCount);
+
+  const meta = observedMeta || evaluatePhaseCell(state.modelId, state.angleDeg, state.mu, state.dxMm, state.dzMm);
   const badge = document.getElementById('hud-physics-badge');
-  badge.textContent = res.meta.zh;
-  badge.className = `hud-status ${res.meta.css}` + (state.mode !== 'physics' ? ' hidden' : '');
+  badge.textContent = observedMeta ? observedMeta.zh : `預測：${meta.zh}`;
+  badge.className = `hud-status ${meta.css}` + (state.mode !== 'physics' ? ' hidden' : '');
 
-  document.getElementById('tel-state').textContent = res.meta.zh;
-  document.getElementById('tel-state').style.color = res.meta.color;
-  document.getElementById('tel-proj').textContent = res.insideSupport
-    ? `穩定區內 (${res.projX.toFixed(1)} mm)`
-    : `超出支撐 (${res.projX.toFixed(1)} mm)`;
-  document.getElementById('tel-proj').style.color = res.insideSupport ? '#86efac' : '#fca5a5';
-  document.getElementById('tel-diagnosis').textContent = res.diagnosis;
+  document.getElementById('tel-state').textContent = observedMeta ? observedMeta.zh : `待釋放（${meta.short}）`;
+  document.getElementById('tel-state').style.color = meta.color;
+  document.getElementById('tel-proj').textContent = f.insideSupport
+    ? `穩定區內 (${f.projXMm.toFixed(1)} mm)`
+    : `超出支撐 (${f.projXMm.toFixed(1)} mm)`;
+  document.getElementById('tel-proj').style.color = f.insideSupport ? '#86efac' : '#fca5a5';
+  document.getElementById('tel-diagnosis').textContent = buildPhysicsExplanation(f, observedRegime);
 
-  drawPhaseDiagram();
-  return res;
+  if (!observedMeta) drawPhaseDiagram();
+  return f;
 }
 
 function resetSimulation() {
   state.simRunning = false;
-  state.simTime = 0;
-  state.simDistM = 0;
-  state.simTipAngle = 0;
-  state.simFallY = 0;
+  sim.reset();
 
   if (state.mode === 'physics') {
     rampPivot.add(walkerRig);
@@ -657,11 +667,12 @@ function resetSimulation() {
   document.getElementById('btn-sim-play').textContent = '▶ 開始釋放';
   document.getElementById('tel-dist').textContent = '0.0 cm';
   document.getElementById('tel-speed').textContent = '0.0 cm/s';
-  updatePhysicsVisuals();
+  updatePhysicsVisuals(null, null);
 }
 
 function recordExperiment() {
-  const res = evaluateRampPhysics(state.modelId, state.angleDeg, state.mu, state.dxMm, state.dzMm);
+  const st = sim.getState();
+  const meta = st.regime !== 'READY' ? st.meta : evaluatePhaseCell(state.modelId, state.angleDeg, state.mu, state.dxMm, state.dzMm);
   state.logs.unshift({
     idx: state.logs.length + 1,
     model: state.modelId,
@@ -669,10 +680,9 @@ function recordExperiment() {
     mu: state.mu,
     dx: state.dxMm,
     dz: state.dzMm,
-    regime: res.regime,
-    label: res.meta.short,
-    color: res.meta.color,
-    speed: res.speedCmPerSec.toFixed(1),
+    label: meta.short,
+    color: meta.color,
+    speed: (st.v * 100).toFixed(1),
   });
   const tbody = document.getElementById('log-tbody');
   tbody.innerHTML = state.logs
@@ -702,8 +712,8 @@ function drawPhaseDiagram() {
     const a = (i / (cols - 1)) * 25;
     for (let j = 0; j < rows; j++) {
       const m = 0.05 + (j / (rows - 1)) * 0.70;
-      const r = evaluateRampPhysics(state.modelId, a, m, state.dxMm, state.dzMm);
-      ctx.fillStyle = r.meta.color + '38';
+      const meta = evaluatePhaseCell(state.modelId, a, m, state.dxMm, state.dzMm);
+      ctx.fillStyle = meta.color + '38';
       const x = padL + (i / cols) * pw;
       const y = padT + (1 - (j + 1) / rows) * ph;
       ctx.fillRect(x, y, pw / cols + 0.6, ph / rows + 0.6);
@@ -843,83 +853,29 @@ function animate(now) {
     }
   }
 
-  // Physics Inquiry Simulation Step (Fix I-01: exact zero-penetration grounding!)
+  // Physics Inquiry Simulation Step — driven 100% by real Newtonian ODE integration!
   if (state.mode === 'physics' && state.simRunning) {
-    const res = evaluateRampPhysics(state.modelId, state.angleDeg, state.mu, state.dxMm, state.dzMm);
-    state.simTime += dt;
+    const st = sim.step(dt, state.modelId, state.angleDeg, state.mu, state.dxMm, state.dzMm);
 
-    if (res.regime === 'STATIC_STICK') {
-      const damp = Math.exp(-state.simTime * 5);
-      walkerRig.rotation.x = Math.sin(state.simTime * 10) * 0.025 * damp;
-      document.getElementById('tel-speed').textContent = '0.0 cm/s';
-    } else if (res.regime === 'STABLE_WALK') {
-      const omega = 2 * Math.PI * res.stepFreqHz;
-      const vMs = res.speedCmPerSec / 100;
-      state.simDistM += vMs * dt * (0.75 + 0.35 * Math.abs(Math.sin(omega * state.simTime)));
-      walkerRig.position.set(state.simDistM, 0, 0);
-      walkerRig.rotation.set(
-        Math.sin(omega * state.simTime) * 0.085,
-        0,
-        Math.cos(omega * 2 * state.simTime) * 0.025
-      );
-      legJoints.forEach(({ rec, side }) => {
-        rec.mesh.rotation.z = Math.sin(omega * state.simTime) * 0.22 * side;
-      });
-      groundWalkerToRamp();
-      document.getElementById('tel-dist').textContent = `${(state.simDistM * 100).toFixed(1)} cm`;
-      document.getElementById('tel-speed').textContent = `${res.speedCmPerSec.toFixed(1)} cm/s`;
+    walkerRig.position.set(st.s, st.fallY, 0);
+    walkerRig.rotation.set(st.phi, st.yaw, -st.psi);
+    legJoints.forEach(({ rec, side }) => {
+      rec.mesh.rotation.z = side < 0 ? st.legL : st.legR;
+    });
 
-      if (state.simDistM > 0.42) {
-        state.simRunning = false;
-        document.getElementById('btn-sim-play').textContent = '▶ 重新釋放';
-      }
-    } else if (res.regime === 'SLIP_FALL') {
-      const vMs = Math.min(0.85, (res.speedCmPerSec / 100) * (0.5 + state.simTime * 1.4));
-      state.simDistM += vMs * dt;
-      walkerRig.position.x = state.simDistM;
-      walkerRig.rotation.y = Math.min(0.85, state.simTime * 1.3);
-      if (state.simDistM <= 0.44) {
-        walkerRig.position.y = 0;
-        walkerRig.rotation.z = -Math.min(0.32, state.simTime * 0.45);
-        groundWalkerToRamp();
-      } else {
-        // Off the end of the ramp -> free fall!
-        state.simFallY -= 9.81 * dt;
-        walkerRig.position.y += state.simFallY * dt * 0.25;
-        walkerRig.rotation.z -= dt * 3.8;
-      }
-      document.getElementById('tel-dist').textContent = `${(state.simDistM * 100).toFixed(1)} cm`;
-      document.getElementById('tel-speed').textContent = `${(vMs * 100).toFixed(1)} cm/s`;
-      if (state.simDistM > 0.56) {
-        state.simRunning = false;
-        document.getElementById('btn-sim-play').textContent = '▶ 重新釋放';
-      }
-    } else if (res.regime === 'FORWARD_TIP') {
-      // Rotate smoothly up to 88 deg nose-down and clamp Box3.min.y === 0 (ZERO ramp penetration!)
-      const maxTip = Math.PI * 0.48;
-      state.simTipAngle = Math.min(maxTip, state.simTipAngle + dt * (2.0 + state.simTime * 3.2));
-      state.simDistM += dt * 0.08 * Math.sin(state.simTipAngle);
-      walkerRig.position.set(state.simDistM, 0, 0);
-      walkerRig.rotation.set(0, 0, -state.simTipAngle);
+    // Keep walker cleanly grounded on ramp surface unless it has slid off the ramp end
+    if (st.s <= 0.44 && st.fallY >= -0.001) {
+      walkerRig.position.y = 0;
       groundWalkerToRamp();
-      document.getElementById('tel-dist').textContent = `${(state.simDistM * 100).toFixed(1)} cm`;
-      document.getElementById('tel-speed').textContent = state.simTipAngle >= maxTip ? '已翻倒停止' : '前傾翻倒中';
-      if (state.simTipAngle >= maxTip) {
-        state.simRunning = false;
-        document.getElementById('btn-sim-play').textContent = '▶ 重新釋放';
-      }
-    } else if (res.regime === 'BACKWARD_TIP') {
-      const maxTip = Math.PI * 0.48;
-      state.simTipAngle = Math.min(maxTip, state.simTipAngle + dt * (1.9 + state.simTime * 3.0));
-      walkerRig.position.set(-Math.sin(state.simTipAngle) * 0.022, 0, 0);
-      walkerRig.rotation.set(0, 0, state.simTipAngle);
-      groundWalkerToRamp();
-      document.getElementById('tel-dist').textContent = `${(-Math.sin(state.simTipAngle) * 2.2).toFixed(1)} cm`;
-      document.getElementById('tel-speed').textContent = state.simTipAngle >= maxTip ? '已仰倒停止' : '後傾仰倒中';
-      if (state.simTipAngle >= maxTip) {
-        state.simRunning = false;
-        document.getElementById('btn-sim-play').textContent = '▶ 重新釋放';
-      }
+    }
+
+    document.getElementById('tel-dist').textContent = `${(st.s * 100).toFixed(1)} cm`;
+    document.getElementById('tel-speed').textContent = `${(Math.abs(st.v) * 100).toFixed(1)} cm/s`;
+    updatePhysicsVisuals(st.meta, st.regime);
+
+    if (st.finished) {
+      state.simRunning = false;
+      document.getElementById('btn-sim-play').textContent = '▶ 重新釋放';
     }
   }
 
@@ -1062,28 +1018,8 @@ function bindUI() {
     document.getElementById('btn-sim-play').textContent = '⏸ 暫停';
   });
 
-  const PRESETS = {
-    walk: { angle: 7.5, mu: 0.34, dx: 0, dz: 0 },
-    stick: { angle: 1.5, mu: 0.52, dx: 0, dz: 0 },
-    slip: { angle: 10.0, mu: 0.08, dx: 0, dz: 0 },
-    forward: { angle: 18.0, mu: 0.45, dx: 14, dz: 18 },
-    backward: { angle: 3.0, mu: 0.35, dx: -24, dz: 6 },
-  };
-  document.querySelectorAll('.preset-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const p = PRESETS[btn.dataset.preset];
-      sAngle.value = p.angle;
-      sMu.value = p.mu;
-      sDx.value = p.dx;
-      sDz.value = p.dz;
-      syncSliders();
-      state.simRunning = true;
-      document.getElementById('btn-sim-play').textContent = '⏸ 暫停';
-    });
-  });
-
   document.getElementById('btn-sim-play').addEventListener('click', () => {
-    if (!state.simRunning && (state.simDistM > 0.35 || state.simTipAngle > 0.5)) resetSimulation();
+    if (!state.simRunning && sim.finished) resetSimulation();
     state.simRunning = !state.simRunning;
     document.getElementById('btn-sim-play').textContent = state.simRunning ? '⏸ 暫停' : '▶ 繼續釋放';
   });

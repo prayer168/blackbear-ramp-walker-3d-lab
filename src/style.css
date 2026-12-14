@@ -163,7 +163,12 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
 
 .quick-grid-3 { display: grid; grid-template-columns: 1.15fr 0.95fr 0.9fr; gap: 5px; }
 .quick-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
-.quick-grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.formula-bar {
+  display: flex; justify-content: space-between; align-items: center; gap: 4px;
+  background: rgba(15, 23, 42, 0.72); border: 1px solid var(--border); border-radius: 6px;
+  padding: 5px 8px; font-size: 10.5px; color: #cbd5e1; font-family: monospace;
+}
+.formula-bar strong { color: #38bdf8; }
 .sim-controls { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 5px; margin-top: 1px; }
 
 .pill-btn {
