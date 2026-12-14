@@ -207,8 +207,8 @@ export class RampWalkerSimulation {
     const f = computeInstantForces(modelId, angleDeg, mu, dxMm, dzMm, this.psi);
     this.latestForces = f;
 
-    // 1. Coulomb Slip Dynamics (checked when still upright): if F_g,parallel > mu * N -> uncontrolled slide down ramp
-    if (f.isSlipping && Math.abs(this.psi) < 0.15 && f.tipState === 'INSIDE') {
+    // 1. Coulomb Slip Dynamics (checked when still upright, or already falling off the ramp edge): if F_g,parallel > mu * N -> uncontrolled slide down ramp
+    if (f.isSlipping && (this.s > 0.44 || (Math.abs(this.psi) < 0.15 && f.tipState === 'INSIDE'))) {
       const aSlip = Math.max(0.15, (f.FgDown - f.Fk) / f.m);
       this.v += aSlip * h;
       this.s += this.v * h;
