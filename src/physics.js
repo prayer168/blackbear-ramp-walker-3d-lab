@@ -134,6 +134,7 @@ export function computeInstantForces(modelId, angleDeg, mu, dxMm, dzMm, pitchRad
     cosT,
     tanT,
     comMm: [x0 * 1000, 0, z0 * 1000],
+    comRotMm: [xRot * 1000, 0, zRot * 1000],
     projXMm,
     insideSupport: tipState === 'INSIDE',
     tipState,
@@ -343,13 +344,16 @@ export function buildPhysicsExplanation(f, observedRegime) {
   const fsMaxMn = (f.FsMax * 1000).toFixed(1);
   const proj = f.projXMm.toFixed(1);
 
+  if (observedRegime === 'SLIP_FALL') {
+    return `公式計算：下坡重力分力 mg·sinθ (${mgDownMn} mN) > 最大靜摩擦力 μ·mg·cosθ (${fsMaxMn} mN)，抓地力失效，依 a = g(sinθ − μ_k·cosθ) 打滑跌落。`;
+  }
   if (observedRegime === 'BACKWARD_TIP' || f.tipState === 'BACKWARD') {
     return `公式計算：重心投影 x = ${proj} mm < 後支撐緣 (${f.spec.supportRearMm} mm)，重力產生向後傾覆力矩 τ < 0，玩具向後仰倒。`;
   }
   if (observedRegime === 'FORWARD_TIP' || f.tipState === 'FORWARD') {
     return `公式計算：重心投影 x = ${proj} mm > 前支撐緣 (+${f.spec.supportFrontMm} mm)，重力產生向前傾覆力矩 τ > 0，玩具前傾翻倒。`;
   }
-  if (observedRegime === 'SLIP_FALL' || f.isSlipping) {
+  if (f.isSlipping) {
     return `公式計算：下坡重力分力 mg·sinθ (${mgDownMn} mN) > 最大靜摩擦力 μ·mg·cosθ (${fsMaxMn} mN)，抓地力失效，依 a = g(sinθ − μ_k·cosθ) 打滑跌落。`;
   }
   if (observedRegime === 'STABLE_WALK' || (f.netWalkDrive > 0 && f.FsMax > 0)) {

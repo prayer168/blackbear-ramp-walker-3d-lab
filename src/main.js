@@ -151,9 +151,9 @@ rampRoot.add(tableFloor);
 const walkerRig = new THREE.Group();
 scene.add(walkerRig);
 
-// Always-On-Top Physics Indicators (Fix I-03: depthTest=false + renderOrder=999)
+// Always-On-Top Physics Indicators attached to rampPivot (Fix V2-01: never rotate with tipped walker!)
 const indicatorGroup = new THREE.Group();
-walkerRig.add(indicatorGroup);
+rampPivot.add(indicatorGroup);
 
 function makeOverlayMaterial(mat) {
   mat.depthTest = false;
@@ -604,8 +604,12 @@ function updatePhysicsVisuals(observedMeta = null, observedRegime = null) {
 
   rampPivot.rotation.z = -theta;
 
-  const [cx, , cz] = f.comMm;
-  const comVec = new THREE.Vector3(cx * MM, cz * MM, 0);
+  // Position indicatorGroup in rampPivot frame at walker's x (stays aligned to ramp even when tipped!)
+  indicatorGroup.position.set(sim.s, Math.min(0, sim.fallY), 0);
+  indicatorGroup.rotation.set(0, 0, 0);
+
+  const [cx, , cz] = f.comRotMm;
+  const comVec = new THREE.Vector3(cx * MM, Math.max(0.008, cz * MM + Math.max(0, walkerRig.position.y)), 0);
   comSphere.position.copy(comVec);
 
   const projVec = new THREE.Vector3(f.projXMm * MM, 0.0018, 0);
