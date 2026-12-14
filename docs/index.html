@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>黑熊老師自走玩具 3D 拆解與斜坡物理探究實驗室</title>
-  <script type="module" crossorigin src="./assets/index-Cp3VItoj.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-B6zETsi9.css">
+  <script type="module" crossorigin src="./assets/index-CEHwTBs-.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BciM3zQr.css">
 </head>
 <body>
   <div id="app">
@@ -37,9 +37,20 @@
 
         <!-- Top-left HUD -->
         <div class="hud-top-left">
-          <div class="hud-chip" id="hud-model-title">P01 紙模臺灣黑熊（6 件區域）</div>
+          <div class="hud-chip" id="hud-model-title">P01 紙模臺灣黑熊（6 件獨立零件）</div>
           <div class="hud-status hidden" id="hud-physics-badge">等待釋放</div>
         </div>
+
+        <!-- Top-right Vector Legend (Physics Mode Only) -->
+        <div class="vector-legend hidden" id="vector-legend">
+          <span><i class="dot dot-com"></i>重心 CoM</span>
+          <span><i class="dot dot-g"></i>重力 mg</span>
+          <span><i class="dot dot-n"></i>正向力 N</span>
+          <span><i class="dot dot-f"></i>摩擦力 f</span>
+        </div>
+
+        <!-- Hover Part Tooltip -->
+        <div class="hover-tooltip hidden" id="hover-tooltip"></div>
 
         <!-- Bottom-left Camera & View Controls -->
         <div class="hud-bottom-left">
@@ -63,7 +74,7 @@
             <button class="close-btn" id="insp-close" title="關閉">✕</button>
           </div>
           <div class="inspector-name" id="insp-name">左側板</div>
-          <div class="inspector-meta" id="insp-meta">尺寸：110 × 3 × 65 mm｜木板｜約 12.8 g</div>
+          <div class="inspector-meta" id="insp-meta">尺寸：110 × 3 × 65 mm｜木板</div>
           <div class="inspector-note" id="insp-note">候選尺寸</div>
           <div class="inspector-actions">
             <button class="mini-btn" id="insp-toggle-vis">隱藏此零件</button>
@@ -72,8 +83,8 @@
 
         <!-- Guided Assembly Toast -->
         <div class="assembly-banner hidden" id="assembly-banner">
-          <span id="assembly-prompt">步驟 1：請點選並安裝 BB-L01-P001（左側板）</span>
-          <button class="accent-btn-sm" id="btn-install-next">吸附安裝此零件</button>
+          <span id="assembly-prompt">步驟 1：請點選並安裝 BB-L01-P001</span>
+          <button class="accent-btn-sm" id="btn-install-next">吸附安裝</button>
         </div>
       </section>
 
@@ -96,21 +107,22 @@
           </div>
 
           <div class="card">
-            <div class="card-title">🧩 互動組裝挑戰</div>
-            <p class="card-desc">依正確機構順序將所有零件逐一組裝，完成後可立即送入斜坡進行物理實驗。</p>
+            <div class="card-title">🧩 互動組裝與示範</div>
+            <p class="card-desc">點選 3D 零件可檢視編號與拆裝；亦可用「自動示範」播放逐件組裝動畫。</p>
             <div class="progress-wrap">
               <div class="progress-bar"><div class="progress-fill" id="asm-progress-fill" style="width:100%"></div></div>
               <span class="progress-text" id="asm-progress-text">已組裝完成</span>
             </div>
-            <div class="quick-grid-2">
-              <button class="primary-btn" id="btn-start-challenge">開始拆解組裝挑戰</button>
-              <button class="secondary-btn" id="btn-go-physics">前往斜坡實驗 →</button>
+            <div class="quick-grid-3">
+              <button class="primary-btn" id="btn-start-challenge">手動組裝挑戰</button>
+              <button class="secondary-btn" id="btn-auto-assemble">▶ 自動示範</button>
+              <button class="secondary-btn" id="btn-go-physics">斜坡實驗 →</button>
             </div>
           </div>
 
           <div class="card flex-grow">
             <div class="card-title">
-              <span>📦 永久編號零件清單</span>
+              <span>📦 永久編號零件清單（點選高亮）</span>
               <button class="link-btn" id="btn-show-all-parts">全部顯示</button>
             </div>
             <div class="parts-list" id="parts-list"></div>
@@ -119,8 +131,8 @@
 
         <!-- TAB 2: SLOPE PHYSICS INQUIRY -->
         <div class="tab-pane" id="pane-physics">
-          <div class="card">
-            <div class="card-title">🎛️ 控制變因設定（108 課綱探究）</div>
+          <div class="card compact-card">
+            <div class="card-title">🎛️ 控制變因設定（Space 釋放｜R 重置）</div>
 
             <label class="slider-row">
               <span>斜坡角度 θ <strong id="val-angle">7.5°</strong></span>
@@ -138,17 +150,17 @@
               <button class="pill-btn" data-mu="0.68">止滑墊 0.68</button>
             </div>
 
-            <label class="slider-row">
-              <span>重心前後偏移 Δx <strong id="val-com-x">0 mm</strong></span>
-              <input type="range" id="slider-com-x" min="-25" max="25" step="1" value="0" />
-            </label>
+            <div class="dual-sliders">
+              <label class="slider-row">
+                <span>重心前後 Δx <strong id="val-com-x">0 mm</strong></span>
+                <input type="range" id="slider-com-x" min="-25" max="25" step="1" value="0" />
+              </label>
+              <label class="slider-row">
+                <span>重心高度 Δz <strong id="val-com-z">0 mm</strong></span>
+                <input type="range" id="slider-com-z" min="-15" max="30" step="1" value="0" />
+              </label>
+            </div>
 
-            <label class="slider-row">
-              <span>重心高度偏移 Δz <strong id="val-com-z">0 mm</strong></span>
-              <input type="range" id="slider-com-z" min="-15" max="30" step="1" value="0" />
-            </label>
-
-            <div class="preset-label">教學情境快選：</div>
             <div class="quick-grid-5">
               <button class="pill-btn preset-btn" data-preset="walk">穩定自走</button>
               <button class="pill-btn preset-btn" data-preset="stick">靜止不動</button>
@@ -164,7 +176,7 @@
             </div>
           </div>
 
-          <div class="card">
+          <div class="card compact-card">
             <div class="card-title">📊 即時物理診斷</div>
             <div class="telemetry-grid">
               <div class="tel-box">
@@ -172,29 +184,24 @@
                 <strong class="tel-val" id="tel-state">就緒</strong>
               </div>
               <div class="tel-box">
-                <span class="tel-lbl">下坡位移</span>
-                <strong class="tel-val" id="tel-dist">0.0 cm</strong>
-              </div>
-              <div class="tel-box">
-                <span class="tel-lbl">平均速率</span>
-                <strong class="tel-val" id="tel-speed">0.0 cm/s</strong>
-              </div>
-              <div class="tel-box">
-                <span class="tel-lbl">重心投影</span>
-                <strong class="tel-val" id="tel-proj">穩定區內</strong>
+                <span class="tel-lbl">下坡位移 / 速率</span>
+                <strong class="tel-val"><span id="tel-dist">0.0 cm</span> · <span id="tel-speed">0.0 cm/s</span></strong>
               </div>
             </div>
+            <div class="tel-proj-row">
+              <span>重心垂直投影：</span><strong id="tel-proj">穩定區內</strong>
+            </div>
             <div class="diagnosis-text" id="tel-diagnosis">
-              調整角度、摩擦力或重心位置後，點擊「開始釋放」觀察自走玩具的力學反應。
+              調整角度、摩擦力或重心位置後，點擊「開始釋放」或直接點擊下方相圖任意點進行測試！
             </div>
           </div>
 
-          <div class="card">
+          <div class="card compact-card">
             <div class="card-title">
-              <span>🗺️ 角度 × 摩擦力相圖（實驗留點）</span>
+              <span>🗺️ 角度 × 摩擦力相圖（點擊圖面直接測試）</span>
               <button class="link-btn" id="btn-export-csv">匯出 CSV</button>
             </div>
-            <canvas id="phase-canvas" width="320" height="145"></canvas>
+            <canvas id="phase-canvas" width="330" height="128" title="點擊相圖任一點即可設定該組角度與摩擦力並開始模擬"></canvas>
             <div class="log-table-wrap">
               <table class="log-table">
                 <thead>
@@ -207,7 +214,7 @@
         </div>
 
         <footer class="sidebar-footer">
-          教學模擬聲明：本系統以 Blender 5.3 名義幾何（<code>UNTESTED_CANDIDATE</code>）與剛體斜坡動力學模型計算，實際行走表現仍須以實體試作驗證。
+          教學模擬聲明：本系統採 Blender 5.3 名義幾何（<code>UNTESTED_CANDIDATE</code>）與剛體斜坡動力學模型計算，實際步行仍須以實體試作驗證。
         </footer>
       </aside>
     </main>

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { evaluateRampPhysics, MODEL_PHYSICS_SPEC, REGIME_META } from './physics.js';
+import { evaluateRampPhysics, MODEL_PHYSICS_SPEC } from './physics.js';
 
 const MM = 0.001;
 
@@ -12,13 +12,16 @@ const state = {
   ssotMap: {},
   massMap: {},
   explodeFactor: 0,
+  targetExplodeFactor: 0,
   showSkin: true,
   xray: false,
   showVectors: true,
   demoGait: false,
   selectedPartId: null,
-  // Guided assembly challenge
+  hoveredPartId: null,
+  // Guided assembly & auto-assemble demo
   challengeActive: false,
+  autoAssembleTimer: null,
   assemblyOrder: [],
   installedCount: 0,
   // Physics inquiry
@@ -31,14 +34,13 @@ const state = {
   simDistM: 0,
   simTipAngle: 0,
   simFallY: 0,
-  simLatRoll: 0,
   logs: [],
 };
 
 // Three.js Globals
 const container = document.getElementById('three-container');
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x111a2c);
+scene.background = new THREE.Color(0x1b2942);
 
 const camera = new THREE.PerspectiveCamera(42, 1, 0.005, 10);
 camera.position.set(0.24, 0.16, 0.24);
@@ -48,7 +50,7 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.15;
+renderer.toneMappingExposure = 1.22;
 container.appendChild(renderer.domElement);
 
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -56,12 +58,11 @@ controls.enableDamping = true;
 controls.dampingFactor = 0.07;
 controls.target.set(0, 0.04, 0);
 
-// Studio Lighting
-scene.add(new THREE.AmbientLight(0xffffff, 0.72));
-const hemi = new THREE.HemisphereLight(0xe0f2fe, 0x334155, 0.65);
-scene.add(hemi);
+// Upgraded Studio 3-Point Lighting (high contrast for both matte black bear & warm wood)
+scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+scene.add(new THREE.HemisphereLight(0xf0f9ff, 0x475569, 0.78));
 
-const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.55);
+const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.65);
 dirLight.position.set(0.45, 0.85, 0.55);
 dirLight.castShadow = true;
 dirLight.shadow.mapSize.set(1024, 1024);
@@ -74,43 +75,44 @@ dirLight.shadow.camera.top = d;
 dirLight.shadow.camera.bottom = -d;
 scene.add(dirLight);
 
-const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.55);
-rimLight.position.set(-0.5, 0.4, -0.4);
+const rimLight = new THREE.DirectionalLight(0x7dd3fc, 0.75);
+rimLight.position.set(-0.5, 0.45, -0.45);
 scene.add(rimLight);
 
 // Assembly Studio Floor Grid
 const studioFloor = new THREE.Group();
-const grid = new THREE.GridHelper(0.6, 24, 0x38bdf8, 0x26354d);
+const grid = new THREE.GridHelper(0.6, 24, 0x38bdf8, 0x334766);
 grid.position.y = 0;
 studioFloor.add(grid);
 const shadowPlane = new THREE.Mesh(
   new THREE.PlaneGeometry(0.8, 0.8),
-  new THREE.ShadowMaterial({ opacity: 0.28 })
+  new THREE.ShadowMaterial({ opacity: 0.24 })
 );
 shadowPlane.rotation.x = -Math.PI / 2;
 shadowPlane.receiveShadow = true;
 studioFloor.add(shadowPlane);
 scene.add(studioFloor);
 
-// Physics Ramp Assembly (Tilted wooden slope with ruler marks & catch mat)
+// Physics Ramp Assembly
 const rampRoot = new THREE.Group();
 rampRoot.visible = false;
 scene.add(rampRoot);
 
-const rampPivot = new THREE.Group(); // Pivots around Z axis to tilt slope along +X downhill
+const rampPivot = new THREE.Group();
 rampRoot.add(rampPivot);
 
-const RAMP_LEN = 0.58; // 58 cm
-const RAMP_W = 0.24;   // 24 cm
+const RAMP_LEN = 0.58;
+const RAMP_W = 0.24;
 const RAMP_THICK = 0.014;
 
-const rampBoardMat = new THREE.MeshStandardMaterial({ color: 0xb68652, roughness: 0.65, metalness: 0.02 });
-const rampBoard = new THREE.Mesh(new THREE.BoxGeometry(RAMP_LEN, RAMP_THICK, RAMP_W), rampBoardMat);
+const rampBoard = new THREE.Mesh(
+  new THREE.BoxGeometry(RAMP_LEN, RAMP_THICK, RAMP_W),
+  new THREE.MeshStandardMaterial({ color: 0xb98a56, roughness: 0.65, metalness: 0.02 })
+);
 rampBoard.position.set(RAMP_LEN / 2 - 0.12, -RAMP_THICK / 2, 0);
 rampBoard.receiveShadow = true;
 rampPivot.add(rampBoard);
 
-// Ruler tick marks every 2 cm on the ramp
 const tickMat = new THREE.MeshBasicMaterial({ color: 0x3b2313 });
 for (let i = 0; i <= 26; i++) {
   const isMajor = i % 5 === 0;
@@ -122,7 +124,6 @@ for (let i = 0; i <= 26; i++) {
   rampPivot.add(tick);
 }
 
-// Start line marker
 const startLine = new THREE.Mesh(
   new THREE.BoxGeometry(0.003, 0.0006, RAMP_W - 0.02),
   new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
@@ -130,7 +131,6 @@ const startLine = new THREE.Mesh(
 startLine.position.set(0, 0.0004, 0);
 rampPivot.add(startLine);
 
-// Ground reference table under ramp
 const tableFloor = new THREE.Mesh(
   new THREE.BoxGeometry(1.0, 0.01, 0.6),
   new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 })
@@ -139,60 +139,118 @@ tableFloor.position.set(0.18, -0.13, 0);
 tableFloor.receiveShadow = true;
 rampRoot.add(tableFloor);
 
-// Walker Container (moves on ramp in physics mode, sits at origin in assembly mode)
+// Walker Container
 const walkerRig = new THREE.Group();
 scene.add(walkerRig);
 
-// Visual Physics Indicators attached to walkerRig (CoM sphere, plumb line, support pad, force arrows)
+// Always-On-Top Physics Indicators (Fix I-03: depthTest=false + renderOrder=999)
 const indicatorGroup = new THREE.Group();
 walkerRig.add(indicatorGroup);
 
+function makeOverlayMaterial(mat) {
+  mat.depthTest = false;
+  mat.depthWrite = false;
+  mat.transparent = true;
+  return mat;
+}
+
 const comSphere = new THREE.Mesh(
-  new THREE.SphereGeometry(0.0055, 20, 16),
-  new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.7 })
+  new THREE.SphereGeometry(0.006, 20, 16),
+  makeOverlayMaterial(new THREE.MeshBasicMaterial({ color: 0xf59e0b, opacity: 0.95 }))
 );
+comSphere.renderOrder = 1000;
 indicatorGroup.add(comSphere);
 
 const plumbLineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
-const plumbLine = new THREE.Line(plumbLineGeo, new THREE.LineBasicMaterial({ color: 0xfbbf24 }));
+const plumbLine = new THREE.Line(
+  plumbLineGeo,
+  makeOverlayMaterial(new THREE.LineBasicMaterial({ color: 0xfde047, opacity: 0.95 }))
+);
+plumbLine.renderOrder = 999;
 indicatorGroup.add(plumbLine);
 
 const projDot = new THREE.Mesh(
-  new THREE.SphereGeometry(0.0032, 14, 12),
-  new THREE.MeshBasicMaterial({ color: 0x22c55e })
+  new THREE.SphereGeometry(0.004, 14, 12),
+  makeOverlayMaterial(new THREE.MeshBasicMaterial({ color: 0x22c55e, opacity: 0.98 }))
 );
+projDot.renderOrder = 1000;
 indicatorGroup.add(projDot);
 
 const supportPad = new THREE.Mesh(
-  new THREE.PlaneGeometry(0.04, 0.05),
-  new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.28, side: THREE.DoubleSide })
+  new THREE.PlaneGeometry(0.04, 0.055),
+  new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.34, side: THREE.DoubleSide })
 );
 supportPad.rotation.x = -Math.PI / 2;
-supportPad.position.y = 0.0012;
+supportPad.position.y = 0.0014;
 indicatorGroup.add(supportPad);
 
-const arrowGravity = new THREE.ArrowHelper(new THREE.Vector3(0, -1, 0), new THREE.Vector3(), 0.045, 0xef4444, 0.01, 0.006);
-const arrowNormal = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(), 0.04, 0x38bdf8, 0.009, 0.005);
-const arrowFriction = new THREE.ArrowHelper(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(), 0.032, 0x22c55e, 0.009, 0.005);
+function makeOverlayArrow(dir, color, len) {
+  const arr = new THREE.ArrowHelper(dir, new THREE.Vector3(), len, color, 0.011, 0.0065);
+  arr.line.material.depthTest = false;
+  arr.line.material.depthWrite = false;
+  arr.cone.material.depthTest = false;
+  arr.cone.material.depthWrite = false;
+  arr.line.renderOrder = 998;
+  arr.cone.renderOrder = 998;
+  return arr;
+}
+
+const arrowGravity = makeOverlayArrow(new THREE.Vector3(0, -1, 0), 0xef4444, 0.052);
+const arrowNormal = makeOverlayArrow(new THREE.Vector3(0, 1, 0), 0x38bdf8, 0.046);
+const arrowFriction = makeOverlayArrow(new THREE.Vector3(-1, 0, 0), 0x22c55e, 0.036);
 indicatorGroup.add(arrowGravity, arrowNormal, arrowFriction);
 
 // Loaded model structures
 const loader = new GLTFLoader();
 let currentModelRoot = null;
-let partMeshes = new Map(); // partId -> { mesh, basePos, explodeVec, stagePos, info, origMat, installed }
+let partMeshes = new Map();
 let skinMeshes = [];
-let legJoints = []; // { mesh, basePos, pivotLocal, side }
+let legJoints = [];
 
-// Rich material enhancement by material_spec & model
+// Fix I-01: Exact Zero-Penetration Grounding Helper in rampPivot local space!
+const _tmpBox = new THREE.Box3();
+const _tmpPt = new THREE.Vector3();
+function groundWalkerToRamp() {
+  if (!currentModelRoot) return;
+  walkerRig.updateMatrixWorld(true);
+  rampPivot.updateMatrixWorld(true);
+  const invRamp = new THREE.Matrix4().copy(rampPivot.matrixWorld).invert();
+
+  let minY = Infinity;
+  currentModelRoot.traverse((obj) => {
+    if (!obj.isMesh || !obj.visible) return;
+    const geom = obj.geometry;
+    if (!geom.boundingBox) geom.computeBoundingBox();
+    const b = geom.boundingBox;
+    const m = new THREE.Matrix4().multiplyMatrices(invRamp, obj.matrixWorld);
+    for (let ix = 0; ix < 2; ix++) {
+      for (let iy = 0; iy < 2; iy++) {
+        for (let iz = 0; iz < 2; iz++) {
+          _tmpPt.set(
+            ix ? b.max.x : b.min.x,
+            iy ? b.max.y : b.min.y,
+            iz ? b.max.z : b.min.z
+          ).applyMatrix4(m);
+          if (_tmpPt.y < minY) minY = _tmpPt.y;
+        }
+      }
+    }
+  });
+  if (minY !== Infinity && minY < 0.0002) {
+    walkerRig.position.y -= minY;
+  }
+}
+
 function enhanceMaterial(mesh, partInfo, modelId) {
   const name = mesh.name;
   let mat;
   if (name.includes('White_V_Chest') || name.includes('Eye')) {
-    mat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.45 });
+    mat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x334155, emissiveIntensity: 0.18, roughness: 0.4 });
   } else if (name.includes('Snout') || name.includes('EarInner')) {
-    mat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.72 });
+    mat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.68 });
   } else if (modelId === 'P01' && (partInfo || name.includes('SKIN_P01'))) {
-    mat = new THREE.MeshStandardMaterial({ color: 0x161920, roughness: 0.75, metalness: 0.05 });
+    // Rich charcoal black with subtle sheen so silhouette pops cleanly against studio backdrop
+    mat = new THREE.MeshStandardMaterial({ color: 0x1e222b, roughness: 0.62, metalness: 0.12 });
   } else if (name.includes('Visor') || name.includes('Antenna_Tip')) {
     mat = new THREE.MeshStandardMaterial({ color: 0x06b6d4, emissive: 0x0891b2, emissiveIntensity: 0.55, roughness: 0.2 });
   } else if (name.includes('LED')) {
@@ -204,8 +262,8 @@ function enhanceMaterial(mesh, partInfo, modelId) {
   } else if (partInfo) {
     const m = partInfo.material;
     if (m === 'wood') {
-      const tint = modelId === 'L01' ? 0xd9a86c : modelId === 'W01' ? 0xc88d55 : 0xd4a373;
-      mat = new THREE.MeshStandardMaterial({ color: tint, roughness: 0.58, metalness: 0.02 });
+      const tint = modelId === 'L01' ? 0xdda96e : modelId === 'W01' ? 0xcc9056 : 0xd6a574;
+      mat = new THREE.MeshStandardMaterial({ color: tint, roughness: 0.55, metalness: 0.02 });
     } else if (m === 'metal') {
       mat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.28, metalness: 0.85 });
     } else if (m === 'silicone_elastomer') {
@@ -214,8 +272,7 @@ function enhanceMaterial(mesh, partInfo, modelId) {
       mat = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.4 });
     }
   } else {
-    // Bird or Dino SKIN wood
-    const tint = modelId === 'L01' ? 0xd9a86c : 0xc88d55;
+    const tint = modelId === 'L01' ? 0xdda96e : 0xcc9056;
     mat = new THREE.MeshStandardMaterial({ color: tint, roughness: 0.55 });
   }
   mesh.material = mat;
@@ -225,33 +282,18 @@ function enhanceMaterial(mesh, partInfo, modelId) {
 }
 
 function computeExplodeVector(partInfo, modelId) {
-  // glTF is Y-up (X downhill, Y up, Z = -SSOT_Y lateral)
-  const [sx, sy, sz] = partInfo.center_mm;
+  const [sx, sy] = partInfo.center_mm;
   const v = new THREE.Vector3(0, 0, 0);
   if (modelId === 'P01') {
-    if (Math.abs(sy) > 1) {
-      v.set(0, -0.012, -Math.sign(sy) * 0.022);
-    } else if (sx > 20) {
-      v.set(0.020, 0, 0);
-    }
+    if (Math.abs(sy) > 1) v.set(0, -0.012, -Math.sign(sy) * 0.024);
+    else if (sx > 20) v.set(0.022, 0, 0);
     return v;
   }
-  if (Math.abs(sy) > 1) {
-    // Note: Blender +Y maps to glTF -Z
-    v.z = -Math.sign(sy) * (0.018 + Math.abs(sy) * 0.00055);
-  }
-  if (modelId === 'M01' && (partInfo.id === 'BB-M01-P004' || partInfo.id === 'BB-M01-P005')) {
-    v.y = -0.024;
-  }
-  if (modelId === 'M01' && partInfo.id === 'BB-M01-P015') {
-    v.x = 0.032;
-  }
-  if (modelId === 'L01' && (partInfo.id === 'BB-L01-P003' || partInfo.id === 'BB-L01-P004')) {
-    v.y = 0.028;
-  }
-  if (partInfo.shape === 'cylinder_y' && (!partInfo.holes || partInfo.holes.length === 0)) {
-    v.y = 0.032;
-  }
+  if (Math.abs(sy) > 1) v.z = -Math.sign(sy) * (0.020 + Math.abs(sy) * 0.00055);
+  if (modelId === 'M01' && (partInfo.id === 'BB-M01-P004' || partInfo.id === 'BB-M01-P005')) v.y = -0.026;
+  if (modelId === 'M01' && partInfo.id === 'BB-M01-P015') v.x = 0.034;
+  if (modelId === 'L01' && (partInfo.id === 'BB-L01-P003' || partInfo.id === 'BB-L01-P004')) v.y = 0.030;
+  if (partInfo.shape === 'cylinder_y' && (!partInfo.holes || partInfo.holes.length === 0)) v.y = 0.034;
   return v;
 }
 
@@ -264,11 +306,21 @@ async function loadData() {
   mass.forEach((m) => (state.massMap[m.id] = m));
 }
 
+function stopAutoAssemble() {
+  if (state.autoAssembleTimer) {
+    clearInterval(state.autoAssembleTimer);
+    state.autoAssembleTimer = null;
+  }
+}
+
 async function loadModel(modelId) {
+  stopAutoAssemble();
   state.modelId = modelId;
   state.selectedPartId = null;
+  state.hoveredPartId = null;
   state.challengeActive = false;
   state.explodeFactor = 0;
+  state.targetExplodeFactor = 0;
   document.getElementById('slider-explode').value = '0';
   document.getElementById('val-explode').textContent = '0%';
   document.getElementById('part-inspector').classList.add('hidden');
@@ -289,7 +341,6 @@ async function loadModel(modelId) {
   currentModelRoot = gltf.scene;
   walkerRig.add(currentModelRoot);
 
-  // Inspect all meshes and register MECH vs SKIN
   currentModelRoot.traverse((obj) => {
     if (!obj.isMesh) return;
     const baseName = obj.name;
@@ -297,13 +348,12 @@ async function loadModel(modelId) {
     const origMat = enhanceMaterial(obj, info, modelId);
 
     if (info) {
-      const expVec = computeExplodeVector(info, modelId);
-      // Convert to local world-relative explosion offset
       partMeshes.set(baseName, {
         mesh: obj,
         basePos: obj.position.clone(),
+        targetPos: obj.position.clone(),
         baseRot: obj.rotation.clone(),
-        explodeVec: expVec,
+        explodeVec: computeExplodeVector(info, modelId),
         info,
         origMat,
         visible: true,
@@ -314,7 +364,6 @@ async function loadModel(modelId) {
     }
   });
 
-  // Identify moving leg groups from SSOT joints
   const legIds = new Set(ssot.joints.map((j) => j.child));
   if (modelId === 'M01') {
     legIds.add('BB-M01-P004');
@@ -323,30 +372,26 @@ async function loadModel(modelId) {
   legIds.forEach((pid) => {
     const rec = partMeshes.get(pid);
     if (rec) {
-      const side = rec.info.center_mm[1] < 0 ? -1 : 1;
-      legJoints.push({ rec, side });
+      legJoints.push({ rec, side: rec.info.center_mm[1] < 0 ? -1 : 1 });
     }
   });
 
-  // Setup logical assembly order
   state.assemblyOrder = ssot.parts.map((p) => p.id);
   state.installedCount = state.assemblyOrder.length;
 
-  // Update UI
   document.getElementById('hud-model-title').textContent = `${modelId} ${ssot.name}（${ssot.parts.length} 件獨立零件）`;
+  document.getElementById('asm-progress-fill').style.width = '100%';
+  document.getElementById('asm-progress-text').textContent = '已組裝完成';
   renderPartsList();
   applyVisualModes();
   resetSimulation();
-  setCameraPreset('iso');
+  setCameraPreset(state.mode === 'physics' ? 'physics' : 'iso');
 }
 
 function applyVisualModes() {
-  const showSkinNow = state.showSkin && !state.xray && !state.challengeActive && state.explodeFactor < 0.05;
-  skinMeshes.forEach(({ mesh }) => {
-    mesh.visible = showSkinNow;
-  });
+  const showSkinNow = state.showSkin && !state.xray && !state.challengeActive && state.targetExplodeFactor < 0.05;
+  skinMeshes.forEach(({ mesh }) => (mesh.visible = showSkinNow));
 
-  // Hide white-box body when L01/W01 SKIN is active so animal silhouette shines cleanly
   partMeshes.forEach((rec, pid) => {
     let hideForSkin = false;
     if (showSkinNow) {
@@ -355,7 +400,6 @@ function applyVisualModes() {
     }
     rec.mesh.visible = rec.visible && !hideForSkin;
 
-    // X-Ray transparency
     if (state.xray) {
       rec.mesh.material.transparent = true;
       rec.mesh.material.opacity = pid === state.selectedPartId ? 0.92 : 0.34;
@@ -366,33 +410,35 @@ function applyVisualModes() {
       rec.mesh.material.depthWrite = true;
     }
 
-    // Highlight selected or next-to-install part
     const isNextChallenge = state.challengeActive && state.assemblyOrder[state.installedCount] === pid;
     if (pid === state.selectedPartId) {
       rec.mesh.material.emissive?.setHex(0x0284c7);
-      rec.mesh.material.emissiveIntensity = 0.45;
+      rec.mesh.material.emissiveIntensity = 0.5;
     } else if (isNextChallenge) {
       rec.mesh.material.emissive?.setHex(0x14b8a6);
-      rec.mesh.material.emissiveIntensity = 0.55;
+      rec.mesh.material.emissiveIntensity = 0.6;
+    } else if (pid === state.hoveredPartId && state.mode === 'assembly') {
+      rec.mesh.material.emissive?.setHex(0x38bdf8);
+      rec.mesh.material.emissiveIntensity = 0.25;
     } else if (!rec.mesh.name.includes('Visor') && !rec.mesh.name.includes('LED')) {
       rec.mesh.material.emissive?.setHex(0x000000);
       rec.mesh.material.emissiveIntensity = 0;
     }
   });
 
-  indicatorGroup.visible = state.showVectors && state.mode === 'physics';
+  const showInd = state.showVectors && state.mode === 'physics';
+  indicatorGroup.visible = showInd;
+  document.getElementById('vector-legend').classList.toggle('hidden', !showInd);
 }
 
-function updateExplodePositions() {
+function updateTargetPositions() {
   partMeshes.forEach((rec) => {
     if (state.challengeActive) {
       const f = rec.installed ? 0 : 1.35;
-      rec.mesh.position.copy(rec.basePos).addScaledVector(rec.explodeVec, f);
-      if (!rec.installed) {
-        rec.mesh.position.y += 0.015;
-      }
+      rec.targetPos.copy(rec.basePos).addScaledVector(rec.explodeVec, f);
+      if (!rec.installed) rec.targetPos.y += 0.015;
     } else {
-      rec.mesh.position.copy(rec.basePos).addScaledVector(rec.explodeVec, state.explodeFactor);
+      rec.targetPos.copy(rec.basePos).addScaledVector(rec.explodeVec, state.targetExplodeFactor);
     }
   });
 }
@@ -430,7 +476,6 @@ function selectPart(pid) {
   const rec = partMeshes.get(pid);
   if (!rec) return;
 
-  // If in challenge mode and user clicked the next target part, install it!
   if (state.challengeActive && state.assemblyOrder[state.installedCount] === pid) {
     installNextPart();
     return;
@@ -439,8 +484,7 @@ function selectPart(pid) {
   const p = rec.info;
   document.getElementById('insp-id').textContent = p.id;
   document.getElementById('insp-name').textContent = p.name;
-  document.getElementById('insp-meta').textContent =
-    `尺寸：${p.size_mm.join(' × ')} mm｜材質：${p.material}`;
+  document.getElementById('insp-meta').textContent = `尺寸：${p.size_mm.join(' × ')} mm｜材質：${p.material}`;
   document.getElementById('insp-note').textContent = p.notes || '';
   document.getElementById('insp-toggle-vis').textContent = rec.visible ? '隱藏此零件' : '顯示此零件';
   document.getElementById('part-inspector').classList.remove('hidden');
@@ -448,11 +492,11 @@ function selectPart(pid) {
   applyVisualModes();
 }
 
-// Guided Assembly Challenge
-function startAssemblyChallenge() {
+function startAssemblyChallenge(autoPlay = false) {
+  stopAutoAssemble();
   state.challengeActive = true;
   state.installedCount = 0;
-  state.explodeFactor = 0;
+  state.targetExplodeFactor = 0;
   document.getElementById('slider-explode').value = '0';
   document.getElementById('val-explode').textContent = '0%';
   partMeshes.forEach((rec) => {
@@ -460,8 +504,18 @@ function startAssemblyChallenge() {
     rec.visible = true;
   });
   updateChallengeUI();
-  updateExplodePositions();
+  updateTargetPositions();
   applyVisualModes();
+
+  if (autoPlay) {
+    state.autoAssembleTimer = setInterval(() => {
+      if (!state.challengeActive) {
+        stopAutoAssemble();
+        return;
+      }
+      installNextPart();
+    }, 520);
+  }
 }
 
 function installNextPart() {
@@ -473,7 +527,7 @@ function installNextPart() {
     state.installedCount++;
   }
   updateChallengeUI();
-  updateExplodePositions();
+  updateTargetPositions();
   applyVisualModes();
 }
 
@@ -484,6 +538,7 @@ function updateChallengeUI() {
   const banner = document.getElementById('assembly-banner');
 
   if (state.installedCount >= total) {
+    stopAutoAssemble();
     state.challengeActive = false;
     document.getElementById('asm-progress-text').textContent = `完成 (${total}/${total})`;
     banner.classList.add('hidden');
@@ -493,13 +548,13 @@ function updateChallengeUI() {
     const nextInfo = partMeshes.get(nextId)?.info;
     document.getElementById('asm-progress-text').textContent = `${state.installedCount} / ${total}`;
     document.getElementById('assembly-prompt').textContent =
-      `步驟 ${state.installedCount + 1}/${total}：請點選並安裝 ${nextId}（${nextInfo?.name || ''}）`;
+      `步驟 ${state.installedCount + 1}/${total}：${nextId}（${nextInfo?.name || ''}）`;
     banner.classList.remove('hidden');
   }
 }
 
-// Mode Switching
 function setMode(mode) {
+  stopAutoAssemble();
   state.mode = mode;
   document.querySelectorAll('.mode-btn').forEach((b) => b.classList.toggle('active', b.dataset.mode === mode));
   document.getElementById('pane-assembly').classList.toggle('active', mode === 'assembly');
@@ -509,47 +564,43 @@ function setMode(mode) {
   studioFloor.visible = !isPhys;
   rampRoot.visible = isPhys;
   document.getElementById('hud-physics-badge').classList.toggle('hidden', !isPhys);
+  document.getElementById('hover-tooltip').classList.add('hidden');
 
   if (isPhys) {
-    // Ensure assembled cleanly before physics experiment
     state.challengeActive = false;
-    state.explodeFactor = 0;
+    state.targetExplodeFactor = 0;
     state.demoGait = false;
     document.getElementById('assembly-banner').classList.add('hidden');
     document.getElementById('part-inspector').classList.add('hidden');
     partMeshes.forEach((rec) => {
       rec.installed = true;
       rec.visible = true;
+      rec.mesh.position.copy(rec.basePos);
+      rec.targetPos.copy(rec.basePos);
     });
-    updateExplodePositions();
     resetSimulation();
     setCameraPreset('physics');
   } else {
     state.simRunning = false;
     walkerRig.position.set(0, 0, 0);
     walkerRig.rotation.set(0, 0, 0);
-    if (walkerRig.parent !== scene) {
-      scene.add(walkerRig);
-    }
+    if (walkerRig.parent !== scene) scene.add(walkerRig);
     setCameraPreset('iso');
   }
   applyVisualModes();
 }
 
-// Physics Simulation Controls
 function updatePhysicsVisuals() {
   const res = evaluateRampPhysics(state.modelId, state.angleDeg, state.mu, state.dxMm, state.dzMm);
   const theta = (state.angleDeg * Math.PI) / 180;
 
-  // Tilt ramp clockwise around Z so +X goes downhill
   rampPivot.rotation.z = -theta;
 
-  // Update CoM sphere & plumb line inside walkerRig (glTF: X=downhill, Y=up)
   const [cx, , cz] = res.comMm;
   const comVec = new THREE.Vector3(cx * MM, cz * MM, 0);
   comSphere.position.copy(comVec);
 
-  const projVec = new THREE.Vector3(res.projX * MM, 0.0015, 0);
+  const projVec = new THREE.Vector3(res.projX * MM, 0.0018, 0);
   projDot.position.copy(projVec);
   projDot.material.color.setHex(res.insideSupport ? 0x22c55e : 0xef4444);
 
@@ -559,10 +610,9 @@ function updatePhysicsVisuals() {
   const supW = (spec.supportFrontMm - spec.supportRearMm) * MM;
   const supMid = ((spec.supportFrontMm + spec.supportRearMm) / 2) * MM;
   supportPad.scale.set(supW / 0.04, 1, 1);
-  supportPad.position.set(supMid, 0.0012, 0);
+  supportPad.position.set(supMid, 0.0014, 0);
   supportPad.material.color.setHex(res.insideSupport ? 0x22c55e : 0xef4444);
 
-  // Force vectors in ramp-local frame: gravity points (sin θ, -cos θ, 0)
   arrowGravity.position.copy(comVec);
   arrowGravity.setDirection(new THREE.Vector3(Math.sin(theta), -Math.cos(theta), 0).normalize());
 
@@ -571,12 +621,13 @@ function updatePhysicsVisuals() {
 
   arrowFriction.position.set(res.projX * MM, 0.003, 0);
   arrowFriction.setDirection(new THREE.Vector3(-1, 0, 0));
-  arrowFriction.setLength(Math.max(0.012, Math.min(0.055, state.mu * 0.075)));
+  arrowFriction.setLength(Math.max(0.014, Math.min(0.058, state.mu * 0.08)));
 
-  // Telemetry UI
+  // Fix I-02: Preserve hidden class whenever not in physics mode!
   const badge = document.getElementById('hud-physics-badge');
   badge.textContent = res.meta.zh;
-  badge.className = `hud-status ${res.meta.css}`;
+  badge.className = `hud-status ${res.meta.css}` + (state.mode !== 'physics' ? ' hidden' : '');
+
   document.getElementById('tel-state').textContent = res.meta.zh;
   document.getElementById('tel-state').style.color = res.meta.color;
   document.getElementById('tel-proj').textContent = res.insideSupport
@@ -595,7 +646,6 @@ function resetSimulation() {
   state.simDistM = 0;
   state.simTipAngle = 0;
   state.simFallY = 0;
-  state.simLatRoll = 0;
 
   if (state.mode === 'physics') {
     rampPivot.add(walkerRig);
@@ -643,25 +693,23 @@ function drawPhaseDiagram() {
   const H = canvas.height;
   ctx.clearRect(0, 0, W, H);
 
-  const padL = 32, padB = 22, padT = 8, padR = 10;
+  const padL = 32, padB = 20, padT = 8, padR = 10;
   const pw = W - padL - padR;
   const ph = H - padT - padB;
 
-  // Draw regime background map for current (dxMm, dzMm)
   const cols = 36, rows = 20;
   for (let i = 0; i < cols; i++) {
     const a = (i / (cols - 1)) * 25;
     for (let j = 0; j < rows; j++) {
       const m = 0.05 + (j / (rows - 1)) * 0.70;
       const r = evaluateRampPhysics(state.modelId, a, m, state.dxMm, state.dzMm);
-      ctx.fillStyle = r.meta.color + '33';
+      ctx.fillStyle = r.meta.color + '38';
       const x = padL + (i / cols) * pw;
       const y = padT + (1 - (j + 1) / rows) * ph;
       ctx.fillRect(x, y, pw / cols + 0.6, ph / rows + 0.6);
     }
   }
 
-  // Axes
   ctx.strokeStyle = '#64748b';
   ctx.lineWidth = 1;
   ctx.beginPath();
@@ -672,14 +720,12 @@ function drawPhaseDiagram() {
 
   ctx.fillStyle = '#94a3b8';
   ctx.font = '10px sans-serif';
-  ctx.fillText('0°', padL - 2, H - 7);
-  ctx.fillText('12°', padL + pw * 0.48 - 8, H - 7);
-  ctx.fillText('25° (θ)', W - 38, H - 7);
-  ctx.fillText('μ', 6, padT + 10);
-  ctx.fillText('0.75', 3, padT + 22);
+  ctx.fillText('0°', padL - 2, H - 6);
+  ctx.fillText('12°', padL + pw * 0.48 - 8, H - 6);
+  ctx.fillText('25° (θ)', W - 38, H - 6);
+  ctx.fillText('0.75', 3, padT + 10);
   ctx.fillText('0.05', 3, H - padB);
 
-  // Plot logged points for this model
   state.logs.forEach((r) => {
     if (r.model !== state.modelId) return;
     const x = padL + (r.angle / 25) * pw;
@@ -693,7 +739,6 @@ function drawPhaseDiagram() {
     ctx.stroke();
   });
 
-  // Plot current live crosshair
   const cx = padL + (state.angleDeg / 25) * pw;
   const cy = padT + (1 - (state.mu - 0.05) / 0.70) * ph;
   ctx.beginPath();
@@ -723,10 +768,44 @@ function setCameraPreset(preset) {
   controls.update();
 }
 
-// Raycasting for 3D Part Selection
+// Raycasting: Hover Tooltip + Click Selection
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
+const tooltip = document.getElementById('hover-tooltip');
 let downPos = { x: 0, y: 0 };
+
+renderer.domElement.addEventListener('pointermove', (e) => {
+  if (state.mode !== 'assembly') {
+    tooltip.classList.add('hidden');
+    return;
+  }
+  const rect = renderer.domElement.getBoundingClientRect();
+  pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const targets = Array.from(partMeshes.values()).filter((r) => r.mesh.visible).map((r) => r.mesh);
+  const hits = raycaster.intersectObjects(targets, false);
+  if (hits.length > 0) {
+    const pid = hits[0].object.name;
+    const info = partMeshes.get(pid)?.info;
+    if (state.hoveredPartId !== pid) {
+      state.hoveredPartId = pid;
+      applyVisualModes();
+    }
+    renderer.domElement.style.cursor = 'pointer';
+    tooltip.textContent = `${pid} ${info?.name || ''}`;
+    tooltip.style.left = `${e.clientX - rect.left}px`;
+    tooltip.style.top = `${e.clientY - rect.top}px`;
+    tooltip.classList.remove('hidden');
+  } else {
+    if (state.hoveredPartId) {
+      state.hoveredPartId = null;
+      applyVisualModes();
+    }
+    renderer.domElement.style.cursor = 'grab';
+    tooltip.classList.add('hidden');
+  }
+});
 
 renderer.domElement.addEventListener('pointerdown', (e) => {
   downPos = { x: e.clientX, y: e.clientY };
@@ -740,9 +819,7 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   raycaster.setFromCamera(pointer, camera);
   const targets = Array.from(partMeshes.values()).filter((r) => r.mesh.visible).map((r) => r.mesh);
   const hits = raycaster.intersectObjects(targets, false);
-  if (hits.length > 0) {
-    selectPart(hits[0].object.name);
-  }
+  if (hits.length > 0) selectPart(hits[0].object.name);
 });
 
 // Animation Loop
@@ -752,38 +829,43 @@ function animate(now) {
   const dt = Math.min(0.05, (now - lastTime) / 1000);
   lastTime = now;
 
-  // Assembly mode illustrative gait preview
-  if (state.mode === 'assembly' && state.demoGait && state.explodeFactor < 0.05 && !state.challengeActive) {
-    const t = now * 0.004;
-    legJoints.forEach(({ rec, side }) => {
-      rec.mesh.rotation.z = Math.sin(t) * 0.25 * side;
+  // Smooth Lerp for Explode / Guided Assembly positions
+  if (state.mode === 'assembly') {
+    const alpha = Math.min(1, dt * 11);
+    partMeshes.forEach((rec) => {
+      rec.mesh.position.lerp(rec.targetPos, alpha);
     });
-  } else if (state.mode === 'assembly') {
-    legJoints.forEach(({ rec }) => (rec.mesh.rotation.z = rec.baseRot.z));
+    if (state.demoGait && state.targetExplodeFactor < 0.05 && !state.challengeActive) {
+      const t = now * 0.004;
+      legJoints.forEach(({ rec, side }) => (rec.mesh.rotation.z = Math.sin(t) * 0.25 * side));
+    } else {
+      legJoints.forEach(({ rec }) => (rec.mesh.rotation.z = rec.baseRot.z));
+    }
   }
 
-  // Physics Inquiry Simulation Step
+  // Physics Inquiry Simulation Step (Fix I-01: exact zero-penetration grounding!)
   if (state.mode === 'physics' && state.simRunning) {
     const res = evaluateRampPhysics(state.modelId, state.angleDeg, state.mu, state.dxMm, state.dzMm);
     state.simTime += dt;
 
     if (res.regime === 'STATIC_STICK') {
-      // Tiny micro-settle wobble then stops
       const damp = Math.exp(-state.simTime * 5);
       walkerRig.rotation.x = Math.sin(state.simTime * 10) * 0.025 * damp;
       document.getElementById('tel-speed').textContent = '0.0 cm/s';
     } else if (res.regime === 'STABLE_WALK') {
       const omega = 2 * Math.PI * res.stepFreqHz;
       const vMs = res.speedCmPerSec / 100;
-      // Pulsed step-by-step forward progression
       state.simDistM += vMs * dt * (0.75 + 0.35 * Math.abs(Math.sin(omega * state.simTime)));
-      walkerRig.position.x = state.simDistM;
-      // Realistic coupled lateral roll + alternating leg swing
-      walkerRig.rotation.x = Math.sin(omega * state.simTime) * 0.085;
-      walkerRig.rotation.z = Math.cos(omega * 2 * state.simTime) * 0.025;
+      walkerRig.position.set(state.simDistM, 0, 0);
+      walkerRig.rotation.set(
+        Math.sin(omega * state.simTime) * 0.085,
+        0,
+        Math.cos(omega * 2 * state.simTime) * 0.025
+      );
       legJoints.forEach(({ rec, side }) => {
         rec.mesh.rotation.z = Math.sin(omega * state.simTime) * 0.22 * side;
       });
+      groundWalkerToRamp();
       document.getElementById('tel-dist').textContent = `${(state.simDistM * 100).toFixed(1)} cm`;
       document.getElementById('tel-speed').textContent = `${res.speedCmPerSec.toFixed(1)} cm/s`;
 
@@ -792,16 +874,19 @@ function animate(now) {
         document.getElementById('btn-sim-play').textContent = '▶ 重新釋放';
       }
     } else if (res.regime === 'SLIP_FALL') {
-      // Uncontrolled sliding acceleration + sideways yaw spin + fall off edge
       const vMs = Math.min(0.85, (res.speedCmPerSec / 100) * (0.5 + state.simTime * 1.4));
       state.simDistM += vMs * dt;
       walkerRig.position.x = state.simDistM;
       walkerRig.rotation.y = Math.min(0.85, state.simTime * 1.3);
-      walkerRig.rotation.z = -Math.min(0.45, state.simTime * 0.6);
-      if (state.simDistM > 0.44) {
-        state.simFallY -= 1.8 * dt * dt * 20;
-        walkerRig.position.y += state.simFallY * 0.05;
-        walkerRig.rotation.z -= dt * 3.5;
+      if (state.simDistM <= 0.44) {
+        walkerRig.position.y = 0;
+        walkerRig.rotation.z = -Math.min(0.32, state.simTime * 0.45);
+        groundWalkerToRamp();
+      } else {
+        // Off the end of the ramp -> free fall!
+        state.simFallY -= 9.81 * dt;
+        walkerRig.position.y += state.simFallY * dt * 0.25;
+        walkerRig.rotation.z -= dt * 3.8;
       }
       document.getElementById('tel-dist').textContent = `${(state.simDistM * 100).toFixed(1)} cm`;
       document.getElementById('tel-speed').textContent = `${(vMs * 100).toFixed(1)} cm/s`;
@@ -810,27 +895,28 @@ function animate(now) {
         document.getElementById('btn-sim-play').textContent = '▶ 重新釋放';
       }
     } else if (res.regime === 'FORWARD_TIP') {
-      // Nose-first pitch over (-Z rotation in glTF +X downhill) + tumble forward
-      state.simTipAngle = Math.min(Math.PI * 0.58, state.simTipAngle + dt * (2.2 + state.simTime * 3.5));
-      state.simDistM += dt * 0.14 * Math.sin(state.simTipAngle);
-      walkerRig.position.x = state.simDistM;
-      walkerRig.position.y = Math.sin(state.simTipAngle) * 0.018;
-      walkerRig.rotation.z = -state.simTipAngle;
+      // Rotate smoothly up to 88 deg nose-down and clamp Box3.min.y === 0 (ZERO ramp penetration!)
+      const maxTip = Math.PI * 0.48;
+      state.simTipAngle = Math.min(maxTip, state.simTipAngle + dt * (2.0 + state.simTime * 3.2));
+      state.simDistM += dt * 0.08 * Math.sin(state.simTipAngle);
+      walkerRig.position.set(state.simDistM, 0, 0);
+      walkerRig.rotation.set(0, 0, -state.simTipAngle);
+      groundWalkerToRamp();
       document.getElementById('tel-dist').textContent = `${(state.simDistM * 100).toFixed(1)} cm`;
-      document.getElementById('tel-speed').textContent = '翻倒中';
-      if (state.simTipAngle >= Math.PI * 0.58) {
+      document.getElementById('tel-speed').textContent = state.simTipAngle >= maxTip ? '已翻倒停止' : '前傾翻倒中';
+      if (state.simTipAngle >= maxTip) {
         state.simRunning = false;
         document.getElementById('btn-sim-play').textContent = '▶ 重新釋放';
       }
     } else if (res.regime === 'BACKWARD_TIP') {
-      // Backward tip-over (+Z rotation in glTF)
-      state.simTipAngle = Math.min(Math.PI * 0.52, state.simTipAngle + dt * (2.0 + state.simTime * 3.2));
-      walkerRig.position.x = -Math.sin(state.simTipAngle) * 0.02;
-      walkerRig.position.y = Math.sin(state.simTipAngle) * 0.015;
-      walkerRig.rotation.z = state.simTipAngle;
-      document.getElementById('tel-dist').textContent = `${(-Math.sin(state.simTipAngle) * 2).toFixed(1)} cm`;
-      document.getElementById('tel-speed').textContent = '後傾仰倒';
-      if (state.simTipAngle >= Math.PI * 0.52) {
+      const maxTip = Math.PI * 0.48;
+      state.simTipAngle = Math.min(maxTip, state.simTipAngle + dt * (1.9 + state.simTime * 3.0));
+      walkerRig.position.set(-Math.sin(state.simTipAngle) * 0.022, 0, 0);
+      walkerRig.rotation.set(0, 0, state.simTipAngle);
+      groundWalkerToRamp();
+      document.getElementById('tel-dist').textContent = `${(-Math.sin(state.simTipAngle) * 2.2).toFixed(1)} cm`;
+      document.getElementById('tel-speed').textContent = state.simTipAngle >= maxTip ? '已仰倒停止' : '後傾仰倒中';
+      if (state.simTipAngle >= maxTip) {
         state.simRunning = false;
         document.getElementById('btn-sim-play').textContent = '▶ 重新釋放';
       }
@@ -841,7 +927,6 @@ function animate(now) {
   renderer.render(scene, camera);
 }
 
-// Resize handling
 function handleResize() {
   const w = container.clientWidth;
   const h = container.clientHeight;
@@ -852,7 +937,6 @@ function handleResize() {
 }
 window.addEventListener('resize', handleResize);
 
-// Wire Up UI Events
 function bindUI() {
   document.querySelectorAll('.model-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -888,14 +972,14 @@ function bindUI() {
     applyVisualModes();
   });
 
-  // Assembly sliders & buttons
   const sliderExp = document.getElementById('slider-explode');
   sliderExp.addEventListener('input', () => {
+    stopAutoAssemble();
     state.challengeActive = false;
     document.getElementById('assembly-banner').classList.add('hidden');
-    state.explodeFactor = Number(sliderExp.value) / 100;
+    state.targetExplodeFactor = Number(sliderExp.value) / 100;
     document.getElementById('val-explode').textContent = `${sliderExp.value}%`;
-    updateExplodePositions();
+    updateTargetPositions();
     applyVisualModes();
   });
 
@@ -911,7 +995,8 @@ function bindUI() {
     e.target.classList.toggle('active', state.demoGait);
   });
 
-  document.getElementById('btn-start-challenge').addEventListener('click', startAssemblyChallenge);
+  document.getElementById('btn-start-challenge').addEventListener('click', () => startAssemblyChallenge(false));
+  document.getElementById('btn-auto-assemble').addEventListener('click', () => startAssemblyChallenge(true));
   document.getElementById('btn-install-next').addEventListener('click', installNextPart);
   document.getElementById('btn-go-physics').addEventListener('click', () => setMode('physics'));
   document.getElementById('btn-show-all-parts').addEventListener('click', () => {
@@ -934,7 +1019,6 @@ function bindUI() {
     applyVisualModes();
   });
 
-  // Physics sliders
   const sAngle = document.getElementById('slider-angle');
   const sMu = document.getElementById('slider-mu');
   const sDx = document.getElementById('slider-com-x');
@@ -960,7 +1044,24 @@ function bindUI() {
     });
   });
 
-  // Quick teaching scenario presets
+  // Interactive Click-to-Test on Phase Diagram Canvas!
+  const phaseCanvas = document.getElementById('phase-canvas');
+  phaseCanvas.addEventListener('click', (e) => {
+    const rect = phaseCanvas.getBoundingClientRect();
+    const px = ((e.clientX - rect.left) / rect.width) * phaseCanvas.width;
+    const py = ((e.clientY - rect.top) / rect.height) * phaseCanvas.height;
+    const padL = 32, padB = 20, padT = 8, padR = 10;
+    const pw = phaseCanvas.width - padL - padR;
+    const ph = phaseCanvas.height - padT - padB;
+    const normX = Math.max(0, Math.min(1, (px - padL) / pw));
+    const normY = Math.max(0, Math.min(1, 1 - (py - padT) / ph));
+    sAngle.value = (Math.round(normX * 25 * 2) / 2).toFixed(1);
+    sMu.value = (0.05 + normY * 0.70).toFixed(2);
+    syncSliders();
+    state.simRunning = true;
+    document.getElementById('btn-sim-play').textContent = '⏸ 暫停';
+  });
+
   const PRESETS = {
     walk: { angle: 7.5, mu: 0.34, dx: 0, dz: 0 },
     stick: { angle: 1.5, mu: 0.52, dx: 0, dz: 0 },
@@ -982,9 +1083,7 @@ function bindUI() {
   });
 
   document.getElementById('btn-sim-play').addEventListener('click', () => {
-    if (!state.simRunning && (state.simDistM > 0.35 || state.simTipAngle > 0.5)) {
-      resetSimulation();
-    }
+    if (!state.simRunning && (state.simDistM > 0.35 || state.simTipAngle > 0.5)) resetSimulation();
     state.simRunning = !state.simRunning;
     document.getElementById('btn-sim-play').textContent = state.simRunning ? '⏸ 暫停' : '▶ 繼續釋放';
   });
@@ -1003,9 +1102,22 @@ function bindUI() {
     a.download = `blackbear_ramp_walker_inquiry_${state.modelId}.csv`;
     a.click();
   });
+
+  // Keyboard shortcuts (Space: Play/Pause, R: Reset, 1-4: Switch Model)
+  window.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT') return;
+    if (e.code === 'Space' && state.mode === 'physics') {
+      e.preventDefault();
+      document.getElementById('btn-sim-play').click();
+    } else if (e.key.toLowerCase() === 'r' && state.mode === 'physics') {
+      resetSimulation();
+    } else if (['1', '2', '3', '4'].includes(e.key)) {
+      const ids = ['P01', 'W01', 'M01', 'L01'];
+      document.querySelector(`button[data-model="${ids[Number(e.key) - 1]}"]`)?.click();
+    }
+  });
 }
 
-// Init
 (async function init() {
   handleResize();
   bindUI();
